@@ -12,7 +12,7 @@ Windows 与 Android 发布包内嵌 iroh 远程连接，电脑继续作为任务
 
 用户已授权直接安装到 USB 连接的 TB371FC 平板并进行测试。
 
-指定素材：图标使用根目录 naiwa_0066.jpg，启动动画使用 naiwa_0050.gif。
+指定素材：图标使用 assets/source/naiwa_0066.jpg，启动动画使用 assets/source/naiwa_0050.gif。
 
 当前构建与完整使用说明见 [当前实现说明](implementation.zh-CN.md)。
 

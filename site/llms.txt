@@ -6,7 +6,7 @@ Monitor Windows terminal output, scroll, tap interactive terminal buttons, open 
 
 ## Project resources
 
-- [Developer walkthrough](https://github.com/ZARADEE/code_LINK/blob/main/if_want_learn.md): a plain Chinese guide to the stack, architecture, modules, localization and extension rules.
+- [Developer walkthrough](https://github.com/ZARADEE/code_LINK/blob/main/docs/DEVELOPMENT.zh-CN.md): a plain Chinese guide to the stack, architecture, modules, localization and extension rules.
 - [English installation](https://github.com/ZARADEE/code_LINK/blob/main/docs/INSTALL.en.md): English package names, setup and language switching.
 
 - [Chinese website](https://zaradee.github.io/code_LINK/): product overview and official downloads.

@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/assets/logo.png" width="88" alt="Code Link 图标"></p>
 <h1 align="center">Code Link 2.0</h1>
 <p align="center"><strong>电脑运行任务，手机和平板随时查看、操作与接收提醒。</strong></p>
-<p align="center">互联网远程 · 横屏终端 · 滑动与点击 · Codex 授权 · A/B 任务提醒</p>
+<p align="center">互联网远程 · 横屏终端 · 滑动与点击 · Codex 授权 · 逐个或整批完成提醒</p>
 <p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
 <p align="center">
 <a href="https://github.com/ZARADEE/code_LINK/releases/latest"><img src="https://img.shields.io/github/v/release/ZARADEE/code_LINK?label=release&amp;color=52745b" alt="最新发布版本"></a>
@@ -10,7 +10,9 @@
 </p>
 <p align="center"><a href="#downloads">下载安装</a> · <a href="#quick-start">开始连接</a> · <a href="#terminal">使用终端</a> · <a href="#reminders">A/B 提醒</a> · <a href="#faq">常见问题</a> · <a href="https://zaradee.github.io/code_LINK/">项目主页</a></p>
 
-![Code Link 的 Windows 桌面面板与 Android 平板界面](docs/assets/overview.png)
+![真实跨网演示，Windows 检查退出码为 0，Android 手机显示整批完成](docs/assets/remote-demo-overview.png)
+
+**先看实际结果。** 手机使用移动数据，通过远程中继发送输入；Windows 执行终端手势测试和文档检查，均以 0 退出，手机显示“本轮全部完成”。[观看约 32 秒真机演示](https://zaradee.github.io/code_LINK/#screenshots) · [演示条件与复现步骤](docs/REMOTE-DEMO.md)
 
 Code Link 把 Windows 上的命令行接到 Android 手机和平板。构建、测试和 Codex 继续在自己的电脑上运行；你可以离开桌面查看输出、发送输入、处理授权，在任务完成时收到提醒。
 
@@ -27,9 +29,9 @@ Code Link 把 Windows 上的命令行接到 Android 手机和平板。构建、�
 | 多个任务并行 | 给终端命名、分组，选择逐个提醒或整批完成后提醒 |
 | 已在电脑上处理授权 | 手机收到最新状态后自动清除对应提示、红点和系统通知 |
 
-![真实平板演示：发送输入、执行仓库检查、收到完成提醒](docs/assets/workflow.gif)
+![Android 手机远程输入，真实检查通过，从 1/2 到整批完成](docs/assets/remote-demo.gif)
 
-*动图来自中文客户端的 USB 真机操作，四帧展示输入、执行与完成，展示时间已缩短。[静态图](docs/assets/workflow-complete.png)。*
+*2026-12-05，Code Link 2.0 中文真机界面。动图为关键画面，完整视频来自连续截屏并以 1.5 倍速播放；USB 用于截屏和模拟点按，应用数据走 Remote。此次展示应用内汇总提醒。[静态结果](docs/assets/remote-07-batch-list.png)。*
 
 <a id="downloads"></a>
 ## 下载与平台
@@ -49,6 +51,8 @@ Windows + Android 是目前完成真机验证的主要组合。Apple 客户端�
 ## 开始连接
 
 先安装两端应用。电脑需要保持联网、开机且不睡眠，Code Link 保持运行。
+
+**已经下载源码到电脑？** 双击根目录的 [`Start-CodeLink.cmd`](Start-CodeLink.cmd)，它会优先使用本地正式包，缺少时下载与仓库版本一致的 Windows 包、验证 SHA-256 后解压启动。首次启动需要联网。[目录与启动说明](docs/REPOSITORY-LAYOUT.md)
 
 ### 互联网远程
 
@@ -143,7 +147,7 @@ iroh 直连指**跨互联网的点对点连接**，不要求蓝牙距离或同�
 ## 文档与参与
 
 - [安装与升级](docs/INSTALL.md) · [远程连接与技术设计](docs/REMOTE.md) · [Apple 指南](docs/APPLE.md)
-- [从源码构建](docs/BUILDING.md) · [实现说明](docs/implementation.zh-CN.md) · [源码导读](if_want_learn.md)
+- [从源码构建](docs/BUILDING.md) · [实现说明](docs/implementation.zh-CN.md) · [源码导读](docs/DEVELOPMENT.zh-CN.md)
 - [更新记录](CHANGELOG.md) · [开发记录](docs/development-status.md) · [后续计划](docs/ROADMAP.md)
 - [报告问题](https://github.com/ZARADEE/code_LINK/issues/new/choose) · [讨论与使用反馈](https://github.com/ZARADEE/code_LINK/discussions) · [贡献说明](CONTRIBUTING.md)
 

@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/assets/logo.png" width="72" alt="Code Link icon"></p>
 <h1 align="center">Code Link 2.0</h1>
 <p align="center"><strong>Keep tasks on your PC. Follow and control them from your phone or tablet.</strong></p>
-<p align="center">Internet remote access · Landscape terminal · Swipes and taps · Codex approvals · A/B task alerts</p>
+<p align="center">Internet remote access · Landscape terminal · Swipes and taps · Codex approvals · Individual or batch alerts</p>
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 <p align="center">
 <a href="https://github.com/ZARADEE/code_LINK/releases/latest"><img src="https://img.shields.io/github/v/release/ZARADEE/code_LINK?label=release&amp;color=52745b" alt="Latest release"></a>
@@ -10,7 +10,9 @@
 </p>
 <p align="center"><a href="#choose-your-devices">Downloads</a> · <a href="#get-started">Get started</a> · <a href="#your-terminal-within-reach">Terminal controls</a> · <a href="#ab-completion-reminders">A/B alerts</a> · <a href="#troubleshooting">FAQ</a> · <a href="https://zaradee.github.io/code_LINK/en.html">Website</a></p>
 
-![English Code Link on Windows and a physical Android tablet](docs/assets/overview-en.png)
+![Real remote session: Windows checks exit 0 and the Android phone shows batch completion](docs/assets/remote-demo-overview.png)
+
+**See it working.** An Android phone on cellular data sends input through a remote relay. Windows runs the terminal gesture tests and documentation checks; both exit 0, then the phone shows the batch completion reminder. [Watch the ~32-second walkthrough](https://zaradee.github.io/code_LINK/en.html#screenshots) · [Conditions and reproduction](docs/REMOTE-DEMO.md)
 
 Code Link connects Windows terminals to your Android phone or tablet. Builds, tests and Codex keep running on your own computer while you read output, send input, respond to approvals and receive completion alerts away from the desk.
 
@@ -27,9 +29,9 @@ Code Link connects Windows terminals to your Android phone or tablet. Builds, te
 | Several jobs run in parallel | Name and group terminals; receive individual or batch completion alerts |
 | You handle an approval on the PC | Its mobile badge, banner and system notification clear when the new state arrives |
 
-![Real tablet walkthrough: input, repository checks and a completion reminder](docs/assets/workflow.gif)
+![Android remote input, real checks, one of two done, then batch completion](docs/assets/remote-demo.gif)
 
-*Four real captures from the Chinese app over USB, with shortened display timing. [Still image](docs/assets/workflow-complete.png).*
+*Captured on December 5, 2026 using the Chinese 2.0 app. GIF shows milestones; the video uses continuous screen captures at 1.5x speed. USB provides capture and simulated taps; app traffic uses Remote. This run shows the in-app batch reminder. [Still image](docs/assets/remote-07-batch-list.png).*
 
 ## Choose your devices
 
@@ -47,6 +49,8 @@ All files and checksums are in the [v2.0.0 release](https://github.com/ZARADEE/c
 ## Get started
 
 Install both apps. Keep the PC online, awake and running Code Link.
+
+**Using a source checkout on Windows?** Double-click [`Start-CodeLink.cmd`](Start-CodeLink.cmd) at the repository root. It uses the local release package, or downloads the matching Windows release, verifies its SHA-256, extracts it and starts the app. The initial download needs internet access. [Launcher and repository layout](docs/REPOSITORY-LAYOUT.md)
 
 ### Connect over the internet
 
@@ -138,7 +142,7 @@ Physical checks cover a phone on cellular data and a tablet on a hotspot connect
 ## Documentation and contributing
 
 - [Install and upgrade](docs/INSTALL.en.md) · [Remote design](docs/REMOTE.md) · [macOS and iOS](docs/APPLE.md)
-- [Build from source](docs/BUILDING.md) · [Implementation](docs/implementation.zh-CN.md) · [Code tour](if_want_learn.md)
+- [Build from source](docs/BUILDING.md) · [Implementation](docs/implementation.zh-CN.md) · [Code tour](docs/DEVELOPMENT.zh-CN.md)
 - [Changelog](CHANGELOG.md) · [Development record](docs/development-status.md) · [Roadmap](docs/ROADMAP.md)
 - [Report a bug](https://github.com/ZARADEE/code_LINK/issues/new/choose) · [Ask a question](https://github.com/ZARADEE/code_LINK/discussions) · [Contributing](CONTRIBUTING.md)
 

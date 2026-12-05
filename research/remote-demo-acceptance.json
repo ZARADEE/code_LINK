@@ -1,0 +1,14 @@
+{
+  "recordedAt": "2026-12-05",
+  "applicationVersion": "2.0.0",
+  "deviceModel": "PGFM10",
+  "network": {"wifiEnabled": false, "mobileDataEnabled": true, "statusBar": "5G", "applicationTransport": "Remote", "hostPath": "relay"},
+  "desktop": {"startedByRootLauncher": true, "terminalStdoutProbe": "passed", "sameHostAsPhone": true},
+  "checks": [
+    {"command": "node scripts/test-terminal-scroll.cjs", "inputFromPhone": "run", "result": "PASS", "exitCode": 0},
+    {"command": "python scripts/check-docs.py", "inputFromPhone": "run", "result": "OK: 28 Markdown documents, local assets and website metadata", "exitCode": 0}
+  ],
+  "batch": {"isolatedDemoTasks": 2, "intermediate": "1 / 2", "final": "本轮全部完成", "bothTaskStatuses": "completed"},
+  "capture": {"method": "continuous Android screenshots", "sourceFrames": 75, "approximateSourceFps": 1.5, "playbackSpeed": 1.5, "videoSeconds": 31.5, "desktopStill": "captured separately after completion", "usbPurpose": "screen capture and simulated taps", "privacyMasks": ["computer name", "local paths", "unrelated windows and alerts", "unrelated status bar icons"]},
+  "scope": {"inAppBatchReminder": true, "systemNotificationDemonstrated": false, "codexApprovalDemonstrated": false, "failedTakesPublished": false, "performanceBenchmark": false}
+}

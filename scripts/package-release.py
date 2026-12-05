@@ -80,6 +80,7 @@ def package_language(version, language, desktop, apk, output):
                             r'](https://github.com/ZARADEE/code_LINK/blob/v' + version + r'/docs/\1)', guide_text)
         zipped.writestr('START-HERE.md', guide_text)
         zipped.writestr('LANGUAGE.txt', language + '\n')
+        zipped.writestr('Start-CodeLink.cmd', '@echo off\r\nstart "" /D "%~dp0" "%~dp0CodeLink.exe"\r\n')
         zipped.write(ROOT / 'assets/README.md', 'ARTWORK-NOTICE.md')
     packaged_apk = output / f'CodeLink-Android-v{version}-{language}.apk'
     shutil.copyfile(apk, packaged_apk)

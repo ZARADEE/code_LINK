@@ -64,7 +64,7 @@
       <p class="intro">Keep builds, tests and Codex running on your PC. Read output, send input and handle approvals from your phone or tablet over the internet. Scroll through history, open landscape fullscreen and get an alert when a task or batch finishes.</p>
       <div class="actions"><a class="button" href="#downloads">Choose your download <span aria-hidden="true">↓</span></a><a class="text-link" href="#start">Connect your first terminal →</a></div>
       <p class="meta">Your PC is the server · No server rental · Direct connections with free relay fallback · USB / Bluetooth backup</p>
-      <figure><img src="assets/overview-en.png" width="1800" height="820" alt="Actual English Windows and Android interfaces showing the same PowerShell output"><figcaption>English edition running on Windows and a physical Android tablet. Local paths, computer names and private window titles are blurred.</figcaption></figure>
+      <figure><img src="assets/remote-demo-overview.png" width="1800" height="1000" alt="Real Windows checks exiting 0 and an Android phone showing batch completion"><figcaption>December 5, 2026. Phone on cellular data, Remote relay, two real checks completed. Chinese app; Windows and Android stills captured separately.</figcaption></figure>
     </section>
     <section class="wrap features" aria-label="Features">
       <article><span class="number">01 / INTERNET ACCESS</span><h2>Step away and stay connected</h2><p>Keep Code Link running on your awake PC, then connect Android over mobile data or another Wi-Fi network. No rented server or separate VPN app required.</p></article>
@@ -72,10 +72,12 @@
       <article><span class="number">03 / PHONE CONTROLS</span><h2>Turn, scroll and tap</h2><p>Open landscape fullscreen from the top right, then return from the top left. Scroll the terminal and tap interactive text buttons. Requests resolved on the PC clear automatically.</p></article>
     </section>
     <section class="wrap details" aria-labelledby="screenshots">
-      <h2 id="screenshots">From tablet input to task completion</h2>
-      <figure><a href="assets/workflow.gif"><img src="assets/workflow-complete.png" width="1400" height="890" alt="Repository checks triggered from a real Android tablet, with successful results and a task completion reminder" loading="lazy"></a><figcaption><a href="assets/workflow.gif">Play the real-device walkthrough →</a> Send input, follow documentation and translation checks, and receive the A-mode completion reminder. Four real Chinese-interface captures over USB; display timing is shortened.</figcaption></figure>
-      <h3>English interface</h3>
-      <figure><a href="assets/android-en.png"><img src="assets/android-en.png" width="1600" height="880" alt="English tablet screenshot from November 14, 2026 showing USB connected and Windows receiving the value 12345 sent from Android" loading="lazy"></a><figcaption>Actual USB connection and input. Open the image at full size. Local paths, computer names and private window titles are blurred.</figcaption></figure>
+      <h2 id="screenshots">Phone input, Windows results, batch complete</h2>
+      <video controls playsinline preload="metadata" poster="assets/remote-demo-poster.png" style="width:100%;height:auto" aria-label="Real Android remote terminal demonstration"><source src="assets/remote-demo.mp4" type="video/mp4"><a href="assets/remote-demo.mp4">Download the demonstration</a></video>
+      <p>On cellular data with Wi-Fi off, the phone sends input to two Windows tasks through a remote relay. The gesture and documentation checks both exit 0; Android shows 1 / 2, then the batch completion reminder.</p>
+      <p>~32 seconds, encoded from continuous device screenshots at about 1.5 fps and played at 1.5x. USB provides capture and simulated taps; app traffic uses Remote. This run shows an in-app reminder. <a href="https://github.com/ZARADEE/code_LINK/blob/main/docs/REMOTE-DEMO.md">Conditions and reproduction →</a></p>
+      <h3>Read more terminal output in landscape</h3>
+      <figure><a href="assets/remote-08-landscape-result.png"><img src="assets/remote-08-landscape-result.png" width="2772" height="1240" alt="The same real Windows gesture check output in Android landscape, with exit code 0" loading="lazy"></a><figcaption>The same task in landscape after completion. Output and status are actual captures.</figcaption></figure>
     </section>
     <section class="wrap split" id="start">
       <div><p class="eyebrow">START REMOTELY</p><h2>Pair once. Connect across networks.</h2><p>Windows x64 and Android 9+ on ARM64 phones or tablets. The Windows v2.0.0 ZIP includes the runtime. Keep your PC on and awake while accessing it remotely.</p><a class="text-link" href="https://github.com/ZARADEE/code_LINK/blob/main/docs/INSTALL.en.md">Read the installation guide →</a></div>

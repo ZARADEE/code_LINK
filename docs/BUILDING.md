@@ -24,7 +24,7 @@ python scripts/setup-tools.py
 
 脚本从 Google 官方仓库下载 Android Build Tools 35.0.0、API 35 平台和 Platform Tools 37.0.1，从 Maven Central 下载 ZXing 3.5.3。每份输入都校验固定 SHA-256，保存在被 Git 忽略的 `.tools`。Android SDK 的使用适用其[许可条款](https://developer.android.com/studio/terms)。QRCoder 1.6.0 由 NuGet 在 .NET 构建时还原。
 
-仓库已经包含生成后的图标和动画。需要替换素材时，准备有权使用的 `naiwa_0066.jpg` 和 `naiwa_0050.gif`，安装 Pillow 后运行 `python scripts/prepare-assets.py`。
+仓库已经包含生成后的图标和动画。需要替换素材时，在 `assets/source/` 放入有权使用的 `naiwa_0066.jpg` 和 `naiwa_0050.gif`，安装 Pillow 后运行 `python scripts/prepare-assets.py`。
 
 ## 构建客户端
 
@@ -95,6 +95,6 @@ Android 布局验收脚本为 `scripts/test-adaptive-layout.py`，需要 Pillow�
 
 Windows 与 Android 的构建脚本支持 `-Language zh-CN` 和 `-Language en`。英文 Windows 输出为 `dist/desktop-en`，英文 APK 为 `dist/CodeLink-Android-en.apk`。发布前构建两种语言，再运行打包脚本；发布文件会包含版本号和语言后缀。
 
-翻译字典在 `localization/en.json`。新增文案后运行 `python scripts/localize-sources.py extract` 与 `check`，确保英文覆盖完整。生成目录 `.local/localized/en` 不应手动修改或提交。开发导读见 [if_want_learn.md](../if_want_learn.md)。
+翻译字典在 `localization/en.json`。新增文案后运行 `python scripts/localize-sources.py extract` 与 `check`，确保英文覆盖完整。生成目录 `.local/localized/en` 不应手动修改或提交。开发导读见 [源码导读](DEVELOPMENT.zh-CN.md)。
 
 On a Mac with Xcode, .NET 10 SDK and XcodeGen, run `bash scripts/build-apple.sh`. This builds macOS arm64 / x64, iOS Simulator and an unsigned iOS device archive, then runs protocol, reminder and host integration checks. See [Apple setup and signing](APPLE.md).

@@ -13,6 +13,11 @@ try {
     $archive = Join-Path $releaseDir $archiveName
     $releaseUrl = 'https://github.com/ZARADEE/code_LINK/releases/download/v' + $version
     $installDir = Join-Path $projectRoot ('dist\windows\' + $Language)
+    $localBuild = Join-Path $projectRoot $(if ($Language -eq 'en') { 'dist\desktop-en' } else { 'dist\desktop' })
+    if ((Test-Path -LiteralPath (Join-Path $localBuild 'build-files.json')) -and
+        (Test-Path -LiteralPath (Join-Path $localBuild 'CodeLink.exe'))) {
+        $installDir = $localBuild
+    }
     $executable = Join-Path $installDir 'CodeLink.exe'
     if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
         if (-not (Test-Path -LiteralPath $archive -PathType Leaf)) {
@@ -40,7 +45,7 @@ try {
     $actualVersion = (Get-Item -LiteralPath $executable).VersionInfo.ProductVersion -replace '\+.*$', ''
     if ($actualVersion -ne $version) { throw "Installed Windows version $actualVersion differs from repository version $version. Preserve the state directory before installing the matching release." }
     if ($CheckOnly) { Write-Output $executable; exit 0 }
-    Start-Process -FilePath $executable -WorkingDirectory $installDir -WindowStyle Normal
+    Start-Process -FilePath $executable -WorkingDirectory $installDir
     Write-Output "Code Link $version started: $executable"
 } catch {
     Write-Error $_

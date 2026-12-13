@@ -1,0 +1,26 @@
+[
+  {
+    "launch": 1,
+    "samples": 352,
+    "bounds": [
+      200,
+      89,
+      2360,
+      1439
+    ],
+    "normalFromFirstFrame": true,
+    "secondInstancePreservesSize": true
+  },
+  {
+    "launch": 2,
+    "samples": 353,
+    "bounds": [
+      200,
+      89,
+      2360,
+      1439
+    ],
+    "normalFromFirstFrame": true,
+    "secondInstancePreservesSize": true
+  }
+]

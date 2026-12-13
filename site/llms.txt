@@ -1,8 +1,8 @@
 # Code Link
 
-> Code Link 2.0 brings Windows terminals to Android phones and tablets over the internet. Your PC is the server. Maintained by ZARADEE.
+> Code Link 2.1 brings Windows terminals to Android phones and tablets over the internet. Your PC is the server. Maintained by ZARADEE.
 
-Monitor Windows terminal output, scroll, tap interactive terminal buttons, open landscape fullscreen, send text and keys, handle approvals, and receive individual (A) or grouped (B) completion notifications on Android. Internet access uses encrypted iroh connections with direct paths where possible and free public relay fallback. No server rental or separate phone VPN is required. The PC must stay on and awake. USB, Bluetooth and LAN remain available. The current release is 2.0.0. Windows / Android offer zh-CN and en packages; Apple clients use English. Package filenames identify the language.
+Monitor Windows terminal output, scroll, tap interactive terminal buttons, open landscape fullscreen, send text and keys, handle approvals, and receive individual (A) or grouped (B) completion notifications on Android. Internet access uses encrypted iroh connections with direct paths where possible and free public relay fallback. No server rental or separate phone VPN is required. The PC must stay on and awake. USB, Bluetooth and LAN remain available. The current release is 2.1.0. Windows / Android offer zh-CN and en packages; Apple clients use English. Package filenames identify the language.
 
 ## Project resources
 

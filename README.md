@@ -1,5 +1,5 @@
 <p align="center"><img src="docs/assets/logo.png" width="72" alt="Code Link icon"></p>
-<h1 align="center">Code Link 2.0</h1>
+<h1 align="center">Code Link 2.1</h1>
 <p align="center"><strong>Keep tasks on your PC. Follow and control them from your phone or tablet.</strong></p>
 <p align="center">Internet remote access · Landscape terminal · Swipes and taps · Codex approvals · Individual or batch alerts</p>
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
@@ -16,7 +16,7 @@
 
 Code Link connects Windows terminals to your Android phone or tablet. Builds, tests and Codex keep running on your own computer while you read output, send input, respond to approvals and receive completion alerts away from the desk.
 
-**2.0 brings internet access to your own PC.** Install Code Link on both devices; no rented server, paid plan or mobile VPN is needed. iroh attempts an encrypted direct connection and falls back to a free public relay when necessary. USB, Bluetooth and LAN remain available. [2.0 changes](CHANGELOG.md#200--2026-11-23)
+Connect to your own PC over the internet. Install Code Link on both devices; no rented server, paid plan or mobile VPN is needed. iroh attempts an encrypted direct connection and falls back to a free public relay when necessary. USB, Bluetooth and LAN remain available. [Changelog](CHANGELOG.md)
 
 ## What you can do
 
@@ -35,16 +35,16 @@ Code Link connects Windows terminals to your Android phone or tablet. Builds, te
 
 ## Choose your devices
 
-| Platform | 2.0 downloads | Requirements and scope |
+| Platform | Downloads | Requirements and scope |
 | --- | --- | --- |
-| **Windows** | **[English ZIP](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-Windows-v2.0.0-en.zip)** · [简体中文](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-Windows-v2.0.0-zh-CN.zip) | x64; .NET 10 Desktop Runtime included. Extract everything and run `CodeLink.exe` |
-| **Android** | **[English APK](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-Android-v2.0.0-en.apk)** · [简体中文](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-Android-v2.0.0-zh-CN.apk) | Android 9+, ARM64. Phones and tablets supported |
-| macOS | [Apple silicon](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-macOS-AppleSilicon-v2.0.0-en.zip) · [Intel](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-macOS-Intel-v2.0.0-en.zip) | macOS 14+; English UI, managed sessions over LAN |
+| **Windows** | **[English ZIP](https://github.com/ZARADEE/code_LINK/releases/download/v2.1.0/CodeLink-Windows-v2.1.0-en.zip)** · [简体中文](https://github.com/ZARADEE/code_LINK/releases/download/v2.1.0/CodeLink-Windows-v2.1.0-zh-CN.zip) | x64; .NET 10 Desktop Runtime included. Extract everything and run `CodeLink.exe` |
+| **Android** | **[English APK](https://github.com/ZARADEE/code_LINK/releases/download/v2.1.0/CodeLink-Android-v2.1.0-en.apk)** · [简体中文](https://github.com/ZARADEE/code_LINK/releases/download/v2.1.0/CodeLink-Android-v2.1.0-zh-CN.apk) | Android 9+, ARM64. Phones and tablets supported |
+| macOS · 2.0.0 | [Apple silicon](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-macOS-AppleSilicon-v2.0.0-en.zip) · [Intel](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-macOS-Intel-v2.0.0-en.zip) | macOS 14+; English UI, managed sessions over LAN |
 | iPhone / iPad | [Apple setup guide](docs/APPLE.md) | iOS / iPadOS 17+ developer preview; simulator or personal Xcode signing, LAN connection |
 
 Windows + Android is the main setup validated on physical devices. Apple builds and simulator connections are checked in CI; Apple clients do not yet include iroh remote access or Windows window swipes and taps. iOS pauses its connection in the background. Mac apps are ad-hoc signed and not notarized; using the Mac app does not require iPhone signing.
 
-All files and checksums are in the [v2.0.0 release](https://github.com/ZARADEE/code_LINK/releases/tag/v2.0.0). Upgrading from 1.x: install the official APK over the existing app; close Code Link before replacing Windows files and preserve its `state` directory. Chinese and English APKs share the application identity and signing certificate. [Installation and upgrades](docs/INSTALL.en.md)
+Windows and Android files and checksums are in the [v2.1.0 release](https://github.com/ZARADEE/code_LINK/releases/tag/v2.1.0). Upgrading from 1.x: install the official APK over the existing app; close Code Link before replacing Windows files and preserve its `state` directory. Chinese and English APKs share the application identity and signing certificate. [Installation and upgrades](docs/INSTALL.en.md)
 
 ## Get started
 
@@ -55,10 +55,10 @@ Install both apps. Keep the PC online, awake and running Code Link.
 ### Connect over the internet
 
 1. In Windows, open **Pair device**, enable remote access and wait for the endpoint to be ready.
-2. On Android, choose **Connect to PC → Scan QR code** and scan the **remote** invitation. Pasting remote pairing details also works.
+2. On Android Home, choose **Connect a new computer → Remote**. Scan the remote QR code, or paste the invitation link and tap **Connect**.
 3. Choose a terminal on Android, or select a terminal and online device in Windows and choose **Share with device**.
 4. Switch the phone to cellular data, a hotspot or another Wi-Fi network. Send `echo hello` to a test terminal and check the returned output.
-5. For background alerts, open **More → Background & alerts** on Android and allow notifications and background operation.
+5. For background alerts, open **Settings → Background & alerts** on Android and allow notifications and background operation.
 
 The initial invitation expires after 10 minutes and can be refreshed. Paired devices reconnect with stored credentials. Internet mode requires no USB debugging or cable. [Remote setup and design](docs/REMOTE.md)
 
@@ -74,7 +74,7 @@ USB and Bluetooth retain their local connection paths. Use internet mode when ca
 
 ## Your terminal, within reach
 
-Connect existing PowerShell, Command Prompt, Windows Terminal and Codex windows. Phones use separate list and detail screens; larger tablets show both panes. Names and A/B groups are saved on the mobile device.
+Connect existing PowerShell, Command Prompt, Windows Terminal and Codex windows. Phones use separate list and detail screens; larger tablets show both panes. Names and A/B groups are saved on the mobile device. Reconnect from Home; rotation and leaving full screen preserve the selected terminal and its draft.
 
 | Control | Behavior |
 | --- | --- |
@@ -139,6 +139,8 @@ Physical checks cover a phone on cellular data and a tablet on a hotspot connect
 | Does iPhone have the same remote mode? | Apple currently uses LAN; iOS requires personal signing and pauses in the background. [Apple guide](docs/APPLE.md) |
 
 <a id="macos-and-ios"></a>
+Mobile workspace counts follow actual terminal states: pending requests, running terminals and completed B terminals out of the current B total. Batch notifications still follow the participation rules above.
+
 ## Documentation and contributing
 
 - [Install and upgrade](docs/INSTALL.en.md) · [Remote design](docs/REMOTE.md) · [macOS and iOS](docs/APPLE.md)
@@ -149,3 +151,14 @@ Physical checks cover a phone on cellular data and a tablet on a hotspot connect
 Device reports are welcome: include your model, transport and reproducible steps. Code is [MIT licensed](LICENSE); artwork and dependencies have their own [asset notes](assets/README.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 *Screenshots come from real devices or identified simulators. Earlier tablet images show local workflows; 2.0 phone behavior is documented in the linked acceptance records. [Image sources](docs/assets/README.md).*
+
+## Iteration overview
+
+| Version | Main changes | Record |
+| --- | --- | --- |
+| 2.1.0 · 2026-12-13 | Windows and Android home/workspace redesign; device connection flows, tablet landscape, live status counts and stable startup sizing | [Changelog](CHANGELOG.md#210--2026-12-13) · [Physical-device checks](design/ui-review/README.md) |
+| 2.0.0 · 2026-11-23 | Internet remote access, terminal swipes and taps, landscape full screen, resolved approval cleanup | [Changelog](CHANGELOG.md#200--2026-11-23) |
+| 1.4.1 · 2026-11-16 | Bluetooth onboarding and permissions | [Changelog](CHANGELOG.md#v141--2026-11-16) |
+| 1.4.0 · 2026-11-15 | USB pairing, bundled runtimes and adaptive phone/tablet layouts | [Changelog](CHANGELOG.md#v140--2026-11-15) |
+| 1.3.0 · 2026-11-14 | English and Chinese packages; Apple clients | [Changelog](CHANGELOG.md#130--2026-11-14) |
+| 1.2.0 · 2026-11-13 | Android background connections and A/B completion notifications | [Changelog](CHANGELOG.md#120--2026-11-13) |

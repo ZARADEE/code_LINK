@@ -123,7 +123,21 @@ public sealed class Broker : IDisposable
                     if(known is not null)
                     {
                         var provided=System.Text.Encoding.UTF8.GetBytes(hello.S("key"));var expected=System.Text.Encoding.UTF8.GetBytes(known.Key);
-                        if(known.Revoked||provided.Length!=expected.Length||!CryptographicOperations.FixedTimeEquals(provided,expected))throw new IOException("设备授权已失效，请在 PC 重新配对"){Data={["code"]="auth_expired"}};
+                        if(known.Revoked||provided.Length!=expected.Length||!CryptographicOperations.FixedTimeEquals(provided,expected))
+                        {
+                            if(lastFailure.TryGetValue(peer.Id,out var failedAt)&&DateTime.UtcNow-failedAt<TimeSpan.FromSeconds(3))throw new IOException("请稍后重试配对");
+                            // Explicitly importing a fresh invitation can repair a lost device key.
+                            // A saved stale key alone must never restore revoked access.
+                            var offered=System.Text.Encoding.UTF8.GetBytes(hello.S("code"));
+                            var required=System.Text.Encoding.UTF8.GetBytes(transport=="Remote"?remoteCode:pairCode);
+                            if(peer.PairingAttempt.Length==0||DateTime.UtcNow>pairExpires||offered.Length!=required.Length||!CryptographicOperations.FixedTimeEquals(offered,required))
+                            {
+                                if(lastFailure.Count>1024)lastFailure.Clear();lastFailure[peer.Id]=DateTime.UtcNow;
+                                throw new IOException("设备授权已失效，请在 PC 重新配对"){Data={["code"]="auth_expired"}};
+                            }
+                            issuedKey=Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+                            known.Key=issuedKey;known.Revoked=false;Storage.Save();
+                        }
                         known.Name=peer.Name;
                     }
                     else

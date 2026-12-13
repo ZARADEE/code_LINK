@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "checks": [
+    "Physical Pad connects using Remote transport",
+    "Remote Pad input reaches Windows and complete returned output matches Pad cache SHA-256",
+    "Remote path and bidirectional byte counters confirmed"
+  ],
+  "restoredTransport": "USB",
+  "crossNetworkProven": false,
+  "device": "TB371FC"
+}

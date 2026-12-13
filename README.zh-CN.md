@@ -1,5 +1,5 @@
 <p align="center"><img src="docs/assets/logo.png" width="88" alt="Code Link 图标"></p>
-<h1 align="center">Code Link 2.0</h1>
+<h1 align="center">Code Link 2.1</h1>
 <p align="center"><strong>电脑运行任务，手机和平板随时查看、操作与接收提醒。</strong></p>
 <p align="center">互联网远程 · 横屏终端 · 滑动与点击 · Codex 授权 · 逐个或整批完成提醒</p>
 <p align="center"><a href="README.md">English</a> · <strong>简体中文</strong></p>
@@ -16,7 +16,7 @@
 
 Code Link 把 Windows 上的命令行接到 Android 手机和平板。构建、测试和 Codex 继续在自己的电脑上运行；你可以离开桌面查看输出、发送输入、处理授权，在任务完成时收到提醒。
 
-**2.0 支持通过互联网连接自己的电脑。** 两端只需安装 Code Link，无需租服务器、购买套餐或在手机上安装 VPN。iroh 尝试建立加密直连，网络不允许时使用免费公共中继；USB、蓝牙和局域网继续保留。[2.0 更新记录](CHANGELOG.md#200--2026-11-23)
+通过互联网连接自己的电脑。 两端只需安装 Code Link，无需租服务器、购买套餐或在手机上安装 VPN。iroh 尝试建立加密直连，网络不允许时使用免费公共中继；USB、蓝牙和局域网继续保留。[更新记录](CHANGELOG.md)
 
 ## 你可以用它做什么
 
@@ -36,16 +36,16 @@ Code Link 把 Windows 上的命令行接到 Android 手机和平板。构建、�
 <a id="downloads"></a>
 ## 下载与平台
 
-| 平台 | 2.0 下载 | 要求与支持范围 |
+| 平台 | 下载 | 要求与支持范围 |
 | --- | --- | --- |
-| **Windows** | **[中文 ZIP](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-Windows-v2.0.0-zh-CN.zip)** · [English](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-Windows-v2.0.0-en.zip) | x64；已包含 .NET 10 桌面运行时，完整解压后运行 `CodeLink.exe` |
-| **Android** | **[中文 APK](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-Android-v2.0.0-zh-CN.apk)** · [English](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-Android-v2.0.0-en.apk) | Android 9+、ARM64；手机与平板均支持 |
-| macOS | [Apple silicon](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-macOS-AppleSilicon-v2.0.0-en.zip) · [Intel](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-macOS-Intel-v2.0.0-en.zip) | macOS 14+；英文界面，创建托管会话，经 LAN 连接 |
+| **Windows** | **[中文 ZIP](https://github.com/ZARADEE/code_LINK/releases/download/v2.1.0/CodeLink-Windows-v2.1.0-zh-CN.zip)** · [English](https://github.com/ZARADEE/code_LINK/releases/download/v2.1.0/CodeLink-Windows-v2.1.0-en.zip) | x64；已包含 .NET 10 桌面运行时，完整解压后运行 `CodeLink.exe` |
+| **Android** | **[中文 APK](https://github.com/ZARADEE/code_LINK/releases/download/v2.1.0/CodeLink-Android-v2.1.0-zh-CN.apk)** · [English](https://github.com/ZARADEE/code_LINK/releases/download/v2.1.0/CodeLink-Android-v2.1.0-en.apk) | Android 9+、ARM64；手机与平板均支持 |
+| macOS · 2.0.0 | [Apple silicon](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-macOS-AppleSilicon-v2.0.0-en.zip) · [Intel](https://github.com/ZARADEE/code_LINK/releases/download/v2.0.0/CodeLink-macOS-Intel-v2.0.0-en.zip) | macOS 14+；英文界面，创建托管会话，经 LAN 连接 |
 | iPhone / iPad | [Apple 安装指南](docs/APPLE.md) | iOS / iPadOS 17+ 开发预览；模拟器或 Xcode 自行签名，经 LAN 连接 |
 
 Windows + Android 是目前完成真机验证的主要组合。Apple 客户端已通过构建与模拟器连接检查，尚未接入 iroh 远程、Windows 窗口滑动和点击；iOS 退到后台会暂停连接。Mac 应用为临时签名、未公证，使用 Mac 包无需 iPhone 签名。
 
-完整文件与校验值见 [v2.0.0 Release](https://github.com/ZARADEE/code_LINK/releases/tag/v2.0.0)。从 1.x 升级时，Android 可覆盖安装官方 APK；Windows 替换应用文件前先退出 Code Link，并保留 `state` 目录。中英文 APK 共用应用身份和证书，可以覆盖切换语言。[安装与升级说明](docs/INSTALL.md)
+Windows 与 Android 文件及校验值见 [v2.1.0 Release](https://github.com/ZARADEE/code_LINK/releases/tag/v2.1.0)。从 1.x 升级时，Android 可覆盖安装官方 APK；Windows 替换应用文件前先退出 Code Link，并保留 `state` 目录。中英文 APK 共用应用身份和证书，可以覆盖切换语言。[安装与升级说明](docs/INSTALL.md)
 
 <a id="quick-start"></a>
 ## 开始连接
@@ -56,11 +56,11 @@ Windows + Android 是目前完成真机验证的主要组合。Apple 客户端�
 
 ### 互联网远程
 
-1. Windows 打开**连接设备**，点击**开启远程连接**，等待远程入口就绪。
-2. Android 打开**连接电脑 → 扫描二维码**，扫描电脑上的**远程二维码**；也可以粘贴远程配对信息。
+1. Windows 打开**设备**，点击**开启远程连接**，等待远程入口就绪。
+2. Android 首页打开**连接新电脑 → 远程**，扫描电脑上的远程配对码，或粘贴邀请链接后点击**连接**。
 3. 在 Android 选择终端，或在 Windows 选中终端和在线设备，点击**映射到移动端**。
 4. 手机换用移动数据、热点或其他 Wi-Fi，在测试终端发送 `echo hello`，确认输出回到手机。
-5. 需要后台提醒时，在 Android 的**更多 → 后台与通知**中允许通知和后台运行。
+5. 需要后台提醒时，在 Android 的**设置 → 后台与通知**中允许通知和后台运行。
 
 首次邀请有效期为 10 分钟，过期可刷新；已配对设备用保存的凭据重连。远程连接无需 USB 调试，跨网使用也无需一直插线。[连接原理与排查](docs/REMOTE.md)
 
@@ -77,7 +77,7 @@ USB 和蓝牙保留原有本地连接方式。校园网隔离或运营商 NAT �
 <a id="terminal"></a>
 ## 使用终端
 
-已有 PowerShell、命令提示符、Windows Terminal 和 Codex 窗口可以直接映射。手机使用列表／详情切换，宽屏平板并排显示列表和终端；显示名称与 A/B 分组在移动端保存。
+已有 PowerShell、命令提示符、Windows Terminal 和 Codex 窗口可以直接映射。手机使用列表／详情切换，宽屏平板并排显示列表和终端；显示名称与 A/B 分组在移动端保存。首页可快速重连已配对电脑，工作台集中显示终端列表、输出和输入区；横竖屏切换与退出全屏时保留当前终端和输入草稿。
 
 | 操作 | 效果 |
 | --- | --- |
@@ -144,6 +144,8 @@ iroh 直连指**跨互联网的点对点连接**，不要求蓝牙距离或同�
 | 没有完成提醒 | 检查通知与后台权限、A/B 分组和完成信号；B 组要等参与任务全部成功 |
 | iPhone 能用相同远程功能吗？ | Apple 当前使用 LAN，iOS 需要自行签名且后台暂停；[Apple 指南](docs/APPLE.md) |
 
+工作台中的待处理、运行中和 B 组进度按实际终端状态更新；B 组进度显示已完成数与当前终端总数，完成提醒仍按上面的本轮参与规则触发。
+
 ## 文档与参与
 
 - [安装与升级](docs/INSTALL.md) · [远程连接与技术设计](docs/REMOTE.md) · [Apple 指南](docs/APPLE.md)
@@ -154,3 +156,14 @@ iroh 直连指**跨互联网的点对点连接**，不要求蓝牙距离或同�
 欢迎提交带设备型号、连接方式和复现步骤的兼容记录。代码采用 [MIT 许可证](LICENSE)，图片、动画和第三方组件见[素材说明](assets/README.md)与[第三方声明](THIRD_PARTY_NOTICES.md)。
 
 *展示图来自真实设备或标注过的模拟器。旧平板图片展示本地流程，2.0 手机交互以对应验收记录为准；[图片来源](docs/assets/README.md)。*
+
+## 迭代速览
+
+| 版本 | 主要变化 | 记录 |
+| --- | --- | --- |
+| 2.1.0 · 2026-12-13 | 重构 Windows 与 Android 首页和工作台；完善设备连接、平板横屏、真实状态统计与启动窗口 | [更新记录](CHANGELOG.md#210--2026-12-13) · [真机验收](design/ui-review/README.md) |
+| 2.0.0 · 2026-11-23 | 互联网远程、终端滑动与点击、横屏全屏、授权提醒同步清除 | [更新记录](CHANGELOG.md#200--2026-11-23) |
+| 1.4.1 · 2026-11-16 | 蓝牙配对引导与权限处理 | [更新记录](CHANGELOG.md#v141--2026-11-16) |
+| 1.4.0 · 2026-11-15 | USB 一键配对、随包运行时、手机与平板自适应布局 | [更新记录](CHANGELOG.md#v140--2026-11-15) |
+| 1.3.0 · 2026-11-14 | 中英文发布包与 Apple 客户端 | [更新记录](CHANGELOG.md#130--2026-11-14) |
+| 1.2.0 · 2026-11-13 | Android 后台连接与 A/B 完成通知 | [更新记录](CHANGELOG.md#120--2026-11-13) |

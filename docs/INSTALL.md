@@ -1,13 +1,13 @@
-# 安装与升级 Code Link 2.0
+# 安装与升级 Code Link 2.1
 
 Windows 是任务服务器，Android 手机或平板用于查看和操作。Windows 包面向 x64，Android APK 面向 ARM64、Android 9 及以上系统。macOS / iOS 使用 LAN，见 [Apple 指南](APPLE.md)。
 
 ## 下载和运行
 
-从 [v2.0.0 Release](https://github.com/ZARADEE/code_LINK/releases/tag/v2.0.0) 下载 Windows ZIP、Android APK 与 `SHA256SUMS.txt`。
+从 [v2.1.0 Release](https://github.com/ZARADEE/code_LINK/releases/tag/v2.1.0) 下载 Windows ZIP、Android APK 与 `SHA256SUMS.txt`。
 
-1. 完整解压 `CodeLink-Windows-v2.0.0-zh-CN.zip`，运行 `CodeLink.exe`。包内已有 .NET 10 桌面运行时。
-2. 安装 `CodeLink-Android-v2.0.0-zh-CN.apk`，按系统提示允许安装来源和通知。
+1. 完整解压 `CodeLink-Windows-v2.1.0-zh-CN.zip`，运行 `CodeLink.exe`。包内已有 .NET 10 桌面运行时。
+2. 安装 `CodeLink-Android-v2.1.0-zh-CN.apk`，按系统提示允许安装来源和通知。
 3. 按下面的远程、USB 或蓝牙步骤连接。手机选择一个终端；也可在电脑选择终端和在线设备，点“映射到移动端”。
 4. 在测试终端发送 `echo hello` 检查输入与输出。需要提醒时，打开“更多 → 后台与通知”，允许横幅和后台运行。
 
@@ -46,15 +46,15 @@ USB 模式拔线会断开；要跨网使用，请切换到远程入口。
 
 ## 从 1.x 升级或切换语言
 
-Android 官方中文和英文 APK 共用应用身份与原有签名，可直接覆盖安装并保留配对、分组，不要先卸载。2.0 的 Android `versionCode` 为 8。源码和 CI 测试包可能使用不同密钥，签名不一致时不能覆盖官方包。
+Android 官方中文和英文 APK 共用应用身份与原有签名，可直接覆盖安装并保留配对、分组，不要先卸载。2.1 的 Android `versionCode` 为 9。源码和 CI 测试包可能使用不同密钥，签名不一致时不能覆盖官方包。
 
 Windows 先保存任务状态并退出 Code Link 与其主机，再替换应用文件，保留原来的 `state` 目录。重新启动后可能需要重新映射已有终端。2.0 远程配对使用专用邀请，已有 USB 或蓝牙配对不会自动开启远程入口。
 
 ## 核对下载
 
 ```powershell
-Get-FileHash .\CodeLink-Windows-v2.0.0-zh-CN.zip -Algorithm SHA256
-Get-FileHash .\CodeLink-Android-v2.0.0-zh-CN.apk -Algorithm SHA256
+Get-FileHash .\CodeLink-Windows-v2.1.0-zh-CN.zip -Algorithm SHA256
+Get-FileHash .\CodeLink-Android-v2.1.0-zh-CN.apk -Algorithm SHA256
 ```
 
 与同一 Release 的 `SHA256SUMS.txt` 比较。APK 继续使用原有开发签名，Windows 程序未作商业代码签名；发布页列出 Android 证书指纹。`state` 含本机配对数据，升级时保留，不要公开分享。

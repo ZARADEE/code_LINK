@@ -1,5 +1,14 @@
 # 版本记录
 
+## 2.1.0 — 2026-12-13
+
+- Rebuild the Windows and Android home, workspace, device, message and settings screens around the reviewed HTML design while preserving terminal control, pairing, authorization and A/B reminders.
+- Add paired-device shortcuts, a fixed home artwork area and a compact desktop workspace. Start in a normally sized window; loading either the painting or animated GIF preserves its size.
+- Restore all four Android connection choices, with invitation input/paste and Bluetooth device selection. Allow explicit fresh invitations to repair outdated device credentials.
+- Keep phone Home within one screen; use two panes on wide tablets, fit the keyboard composer and retain per-terminal drafts across rotation and full screen.
+- Derive mobile status counts from actual terminal state and recognize Codex activity beside a sidebar. Remove the three desktop summary tiles.
+- Validate tablet landscape, input/output, draft retention and Remote relay round trips on physical Android devices. Package Chinese and English Windows/Android clients with the existing Android signing identity.
+
 ## 2.0.0 — 2026-11-23
 
 The PC is now an internet-accessible terminal host for Android phones and tablets. Windows and Android include the remote transport in their downloadable packages; USB, Bluetooth and LAN remain available.

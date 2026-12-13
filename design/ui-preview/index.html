@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Code Link · 界面重构预览</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="preview-bar">
+    <a class="preview-title" href="#home"><span class="preview-dot"></span> CODE LINK <span>界面提案 / 01</span></a>
+    <div class="preview-modes" aria-label="切换预览设备">
+      <button data-role="desktop" class="active">桌面端</button><button data-role="mobile">手机端</button>
+    </div>
+    <span class="preview-note">可交互原型 · 使用演示数据</span>
+    <button class="preview-reset" data-action="reset" title="恢复演示初始状态">重置演示 ↻</button>
+  </div>
+  <div id="preview-stage"><div id="app"></div></div>
+  <div id="overlay-root"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

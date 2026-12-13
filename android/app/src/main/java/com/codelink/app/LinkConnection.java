@@ -44,7 +44,7 @@ public final class LinkConnection {
    nextRelays=relays.toString();
   }
   if(!newPin.equals(pin)){prefs.edit().remove("key").apply();btAddress="";if(!newMode.equals("Remote")){nextPeer="";nextRelays="[]";}}
-  host=newHost;port=newPort;pin=newPin;code=newCode;remotePeer=nextPeer;remoteRelays=nextRelays;pairingAttempt=n.optString("attempt","");mode=newMode;save();
+  host=newHost;port=newPort;pin=newPin;code=newCode;remotePeer=nextPeer;remoteRelays=nextRelays;pairingAttempt=n.optString("attempt","");if(pairingAttempt.isEmpty())pairingAttempt=UUID.randomUUID().toString().replace("-","");mode=newMode;save();
  }
  public synchronized void start(){stop();enabled=true;final int g=generation;new Thread(()->loop(g),"CodeLink-connection").start();}
  public synchronized void stop(){enabled=false;generation++;Closeable old=connection;connection=null;output=null;if(old!=null)try{old.close();}catch(Exception ignored){}}

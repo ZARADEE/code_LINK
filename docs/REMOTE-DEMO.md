@@ -1,6 +1,8 @@
 # 手机远程演示与复现
 
-[观看视频](https://zaradee.github.io/code_LINK/#screenshots) · [MP4 文件](assets/remote-demo.mp4) · [验收摘要](../research/remote-demo-acceptance.json)
+本文归档 2.0 的跨网操作录像。当前 2.1 界面见[新版展示](UI-SHOWCASE.md)。
+
+[观看历史视频](https://zaradee.github.io/code_LINK/assets/remote-demo.mp4) · [MP4 文件](assets/remote-demo.mp4) · [验收摘要](../research/remote-demo-acceptance.json)
 
 ## 本次实际完成的操作
 

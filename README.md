@@ -10,9 +10,9 @@
 </p>
 <p align="center"><a href="#choose-your-devices">Downloads</a> · <a href="#get-started">Get started</a> · <a href="#your-terminal-within-reach">Terminal controls</a> · <a href="#ab-completion-reminders">A/B alerts</a> · <a href="#troubleshooting">FAQ</a> · <a href="https://zaradee.github.io/code_LINK/en.html">Website</a></p>
 
-![Real remote session: Windows checks exit 0 and the Android phone shows batch completion](docs/assets/remote-demo-overview.png)
+![Code Link 2.1 actual Windows and Android phone home screens](docs/assets/ui-2.1-overview.png)
 
-**See it working.** An Android phone on cellular data sends input through a remote relay. Windows runs the terminal gesture tests and documentation checks; both exit 0, then the phone shows the batch completion reminder. [Watch the ~32-second walkthrough](https://zaradee.github.io/code_LINK/en.html#screenshots) · [Conditions and reproduction](docs/REMOTE-DEMO.md)
+**See the current UI.** Desktop home, phone workspace, terminal input and tablet split view, captured from running 2.1 clients. [Watch the UI tour](https://zaradee.github.io/code_LINK/en.html#screenshots) · [Full-resolution captures and scope](docs/UI-SHOWCASE.md)
 
 Code Link connects Windows terminals to your Android phone or tablet. Builds, tests and Codex keep running on your own computer while you read output, send input, respond to approvals and receive completion alerts away from the desk.
 
@@ -29,9 +29,9 @@ Connect to your own PC over the internet. Install Code Link on both devices; no 
 | Several jobs run in parallel | Name and group terminals; receive individual or batch completion alerts |
 | You handle an approval on the PC | Its mobile badge, banner and system notification clear when the new state arrives |
 
-![Android remote input, real checks, one of two done, then batch completion](docs/assets/remote-demo.gif)
+![Code Link 2.1 desktop, phone and tablet UI tour](docs/assets/ui-2.1-tour.gif)
 
-*Captured on December 5, 2026 using the Chinese 2.0 app. GIF shows milestones; the video uses continuous screen captures at 1.5x speed. USB provides capture and simulated taps; app traffic uses Remote. This run shows the in-app batch reminder. [Still image](docs/assets/remote-07-batch-list.png).*
+*December 13, 2026. An edited tour of real Chinese 2.1 client screenshots, about 23 seconds; private desktop terminal contents are blurred. For a continuous operation recording, see the [archived 2.0 remote demo](docs/REMOTE-DEMO.md).*
 
 ## Choose your devices
 
@@ -113,7 +113,7 @@ Run these from the extracted application directory:
 
 Idle terminals that never started do not block a B round. Failure, interruption, disconnection and unknown status do not count as success. Approvals and questions alert immediately in either group. Resolving them on the PC clears their mobile attention reminders after synchronization; marking a reminder as read does not authorize execution.
 
-![Real Android completion banners for A and B groups](docs/assets/notifications.png)
+![Actual 2.1 phone states: pending requests 1 to 0, B completion 0/4 to 1/4](docs/assets/ui-2.1-reminders.png)
 
 Completion detection depends on the source: finite managed commands use exit status, `clink codex` uses turn events, and existing windows use supported screen markers. Unrecognized output stays unknown; silence alone never means success.
 
@@ -150,12 +150,13 @@ Mobile workspace counts follow actual terminal states: pending requests, running
 
 Device reports are welcome: include your model, transport and reproducible steps. Code is [MIT licensed](LICENSE); artwork and dependencies have their own [asset notes](assets/README.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
-*Screenshots come from real devices or identified simulators. Earlier tablet images show local workflows; 2.0 phone behavior is documented in the linked acceptance records. [Image sources](docs/assets/README.md).*
+*Windows / Android visuals above use actual 2.1 captures from December 13, 2026. [Sources and verification scope](docs/UI-SHOWCASE.md).*
 
 ## Iteration overview
 
 | Version | Main changes | Record |
 | --- | --- | --- |
+| 2.1 showcase · 2026-12-13 | Refresh desktop, phone and tablet captures; retain the overview, GIF and video presentation | [Showcase](docs/UI-SHOWCASE.md) |
 | 2.1.0 · 2026-12-13 | Windows and Android home/workspace redesign; device connection flows, tablet landscape, live status counts and stable startup sizing | [Changelog](CHANGELOG.md#210--2026-12-13) · [Physical-device checks](design/ui-review/README.md) |
 | 2.0.0 · 2026-11-23 | Internet remote access, terminal swipes and taps, landscape full screen, resolved approval cleanup | [Changelog](CHANGELOG.md#200--2026-11-23) |
 | 1.4.1 · 2026-11-16 | Bluetooth onboarding and permissions | [Changelog](CHANGELOG.md#v141--2026-11-16) |

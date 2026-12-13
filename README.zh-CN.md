@@ -10,9 +10,9 @@
 </p>
 <p align="center"><a href="#downloads">下载安装</a> · <a href="#quick-start">开始连接</a> · <a href="#terminal">使用终端</a> · <a href="#reminders">A/B 提醒</a> · <a href="#faq">常见问题</a> · <a href="https://zaradee.github.io/code_LINK/">项目主页</a></p>
 
-![真实跨网演示，Windows 检查退出码为 0，Android 手机显示整批完成](docs/assets/remote-demo-overview.png)
+![Code Link 2.1 Windows 与 Android 手机真实首页](docs/assets/ui-2.1-overview.png)
 
-**先看实际结果。** 手机使用移动数据，通过远程中继发送输入；Windows 执行终端手势测试和文档检查，均以 0 退出，手机显示“本轮全部完成”。[观看约 32 秒真机演示](https://zaradee.github.io/code_LINK/#screenshots) · [演示条件与复现步骤](docs/REMOTE-DEMO.md)
+**看看当前界面。** 桌面首页、手机工作台、终端输入和平板双栏，均来自 2.1 实际运行截图。[观看界面速览](https://zaradee.github.io/code_LINK/#screenshots) · [高清截图与验收范围](docs/UI-SHOWCASE.md)
 
 Code Link 把 Windows 上的命令行接到 Android 手机和平板。构建、测试和 Codex 继续在自己的电脑上运行；你可以离开桌面查看输出、发送输入、处理授权，在任务完成时收到提醒。
 
@@ -29,9 +29,9 @@ Code Link 把 Windows 上的命令行接到 Android 手机和平板。构建、�
 | 多个任务并行 | 给终端命名、分组，选择逐个提醒或整批完成后提醒 |
 | 已在电脑上处理授权 | 手机收到最新状态后自动清除对应提示、红点和系统通知 |
 
-![Android 手机远程输入，真实检查通过，从 1/2 到整批完成](docs/assets/remote-demo.gif)
+![Code Link 2.1 桌面、手机与平板界面速览](docs/assets/ui-2.1-tour.gif)
 
-*2026-12-05，Code Link 2.0 中文真机界面。动图为关键画面，完整视频来自连续截屏并以 1.5 倍速播放；USB 用于截屏和模拟点按，应用数据走 Remote。此次展示应用内汇总提醒。[静态结果](docs/assets/remote-07-batch-list.png)。*
+*2026-12-13，2.1 中文客户端真实截图编排，约 23 秒；桌面终端正文与私人信息已模糊。连续操作录像见 [2.0 跨网演示归档](docs/REMOTE-DEMO.md)。*
 
 <a id="downloads"></a>
 ## 下载与平台
@@ -117,7 +117,7 @@ USB 和蓝牙保留原有本地连接方式。校园网隔离或运营商 NAT �
 
 空闲且未启动的终端不阻塞 B 组；失败、中断、断线和未知状态不算成功。授权和问题在两组中都会立即提醒。电脑处理请求并恢复运行后，对应待处理提示自动消除；点击“已读”本身不会授权执行。
 
-![真实 Android A/B 完成通知横幅](docs/assets/notifications.png)
+![2.1 手机实际状态变化，待处理由 1 变为 0，B 组完成由 0/4 变为 1/4](docs/assets/ui-2.1-reminders.png)
 
 完成判断取决于来源：有限托管命令使用退出码，`clink codex` 使用回合事件，已有终端使用已适配的画面标记。无法识别的输出保留未知状态，不会因为暂时没有新输出就报完成。
 
@@ -155,12 +155,13 @@ iroh 直连指**跨互联网的点对点连接**，不要求蓝牙距离或同�
 
 欢迎提交带设备型号、连接方式和复现步骤的兼容记录。代码采用 [MIT 许可证](LICENSE)，图片、动画和第三方组件见[素材说明](assets/README.md)与[第三方声明](THIRD_PARTY_NOTICES.md)。
 
-*展示图来自真实设备或标注过的模拟器。旧平板图片展示本地流程，2.0 手机交互以对应验收记录为准；[图片来源](docs/assets/README.md)。*
+*以上 Windows / Android 展示采用 2026-12-13 的 2.1 实际截图；[素材来源与验收范围](docs/UI-SHOWCASE.md)。*
 
 ## 迭代速览
 
 | 版本 | 主要变化 | 记录 |
 | --- | --- | --- |
+| 2.1 展示更新 · 2026-12-13 | 沿用大图、动图与视频入口，更新桌面、手机和平板真实界面 | [展示素材](docs/UI-SHOWCASE.md) |
 | 2.1.0 · 2026-12-13 | 重构 Windows 与 Android 首页和工作台；完善设备连接、平板横屏、真实状态统计与启动窗口 | [更新记录](CHANGELOG.md#210--2026-12-13) · [真机验收](design/ui-review/README.md) |
 | 2.0.0 · 2026-11-23 | 互联网远程、终端滑动与点击、横屏全屏、授权提醒同步清除 | [更新记录](CHANGELOG.md#200--2026-11-23) |
 | 1.4.1 · 2026-11-16 | 蓝牙配对引导与权限处理 | [更新记录](CHANGELOG.md#v141--2026-11-16) |

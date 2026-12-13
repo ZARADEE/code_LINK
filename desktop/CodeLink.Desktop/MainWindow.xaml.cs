@@ -43,13 +43,31 @@ public partial class MainWindow:Window
     private string adbPort="5038";
     private readonly HashSet<string> knownUsb=new();
     private readonly ObservableCollection<ExternalItem> externalItems=new();
-    private record Item(string Id,string Label){public override string ToString()=>Label;}
+    private record Item(string Id,string Label)
+    {
+        public string Name=>Label.Split('\n')[0].TrimStart('●','○',' ');
+        public string Detail=>Label.Contains('\n')?Label[(Label.IndexOf('\n')+1)..]:"";
+        public override string ToString()=>Label;
+    }
     private sealed class ExternalItem(CommandCandidate process):INotifyPropertyChanged
     {
         public CommandCandidate Process{get;private set;}=process;
         public string? SessionId{get;set;}
         public string Key=>SessionId??Process.Id;
         public string Label=>SessionId is null?Process.Label:Process.WindowTitle;
+        public string Name=>string.IsNullOrWhiteSpace(Process.WindowTitle)?Process.DisplayName:Process.WindowTitle;
+        public string Location=>Process.Executable.Length>0?Process.Executable:"PID "+Process.ProcessId;
+        public string Group{get;private set;}="B";
+        public string StateLabel{get;private set;}="就绪";
+        public string StatusColor{get;private set;}="#768567";
+        public string Icon{get;private set;}="terminal";
+        public string IconBackground{get;private set;}="#EDF0E7";
+        public void Present(string status,string group)
+        {
+            Group=group;StateLabel="● "+Status(status);Icon=status is "approval" or "input"?"shield":status=="completed"?"check":"terminal";
+            StatusColor=status is "approval" or "input"?"#A47C39":"#768567";IconBackground=status is "approval" or "input"?"#F8EEDB":"#EDF0E7";
+            foreach(var name in new[]{nameof(Name),nameof(Location),nameof(Group),nameof(StateLabel),nameof(StatusColor),nameof(Icon),nameof(IconBackground)})PropertyChanged?.Invoke(this,new(name));
+        }
         public event PropertyChangedEventHandler? PropertyChanged;
         public string Snapshot{get;private set;}="";
         public void Update(CommandCandidate next){if(Process==next)return;Process=next;PropertyChanged?.Invoke(this,new(nameof(Label)));}
@@ -59,7 +77,11 @@ public partial class MainWindow:Window
 
     public MainWindow()
     {
-        InitializeComponent();Icon=new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory,"assets/icon.png")));
+        InitializeComponent();Icon=new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory,"assets/icon.png")));InitializePresentation();
+        Width=Math.Min(Width,Math.Max(MinWidth,SystemParameters.WorkArea.Width-32));
+        Height=Math.Min(Height,Math.Max(MinHeight,SystemParameters.WorkArea.Height-32));
+        restoredState=WindowState;
+        StateChanged+=(_,_)=>{if(WindowState!=WindowState.Minimized)restoredState=WindowState;};
         ExternalProcessList.ItemsSource=externalItems;
         tray=new Forms.NotifyIcon{Icon=new System.Drawing.Icon(Path.Combine(AppContext.BaseDirectory,"assets/app.ico")),Visible=true,Text="Code Link"};
         tray.DoubleClick+=(_,_)=>Dispatcher.Invoke(RestorePanel);
@@ -68,15 +90,16 @@ public partial class MainWindow:Window
         menu.Items.Add("退出面板，保留命令行",null,(_,_)=>Dispatcher.Invoke(()=>{quitting=true;Close();Application.Current.Shutdown();}));
         tray.ContextMenuStrip=menu;
         Closing+=(_,e)=>{if(!quitting){e.Cancel=true;Hide();}};
-        Closed+=(_,_)=>{scanTimer.Stop();usbTimer.Stop();observeTimer.Stop();tray.Dispose();client.Dispose();};
+        Closed+=(_,_)=>{scanTimer.Stop();usbTimer.Stop();observeTimer.Stop();artTimer?.Stop();tray.Dispose();client.Dispose();};
         scanTimer.Tick+=async(_,_)=>await Scan();
         usbTimer.Tick+=async(_,_)=>await RefreshUsbMappings();
         observeTimer.Tick+=async(_,_)=>await RefreshSelectedExternalOutput();
-        Loaded+=async(_,_)=>{AnimateSplash();await Connect();await Scan();scanTimer.Start();usbTimer.Start();observeTimer.Start();};
+        Loaded+=async(_,_)=>{await Connect();await Scan();scanTimer.Start();usbTimer.Start();observeTimer.Start();};
         DeviceList.SelectionChanged+=(_,_)=>{if(!rendering)UpdateMappingButton();};
     }
 
-    public void RestorePanel(){Show();WindowState=WindowState.Normal;Activate();}
+    private WindowState restoredState=WindowState.Normal;
+    public void RestorePanel(){Show();if(WindowState==WindowState.Minimized)WindowState=restoredState;Activate();}
 
     private async void AnimateSplash()
     {
@@ -92,7 +115,7 @@ public partial class MainWindow:Window
     private async Task Connect()
     {
         client.State+=s=>Dispatcher.InvokeAsync(()=>Render(s));
-        client.Disconnected+=()=>Dispatcher.InvokeAsync(()=>{HostStatus.Text="代理连接中断";MapMobileButton.IsEnabled=false;});
+        client.Disconnected+=()=>Dispatcher.InvokeAsync(()=>{HostStatus.Text="代理连接中断";HomeConnectionStatus.Text="本地代理已断开，请重新打开面板";MapMobileButton.IsEnabled=false;});
         try{await HostLauncher.Connect(client);}
         catch(Exception e){HostStatus.Text="代理未启动";Footer.Text=e.Message;}
     }
@@ -115,7 +138,7 @@ public partial class MainWindow:Window
         if(ds!=deviceSignature)
         {
             deviceSignature=ds;DeviceList.ItemsSource=devices.Select(d=>new Item(d!.S("id"),(d.B("online")?"● ":"○ ")+d.S("name")+"\n"+UiMessages.Server(d.S("transport")))).ToArray();
-            DeviceList.SelectedItem=DeviceList.Items.Cast<Item>().FirstOrDefault(d=>d.Id==oldDevice)??DeviceList.Items.Cast<Item>().FirstOrDefault();
+            DeviceList.SelectedItem=DeviceList.Items.Cast<Item>().FirstOrDefault(d=>d.Id==oldDevice)??DeviceList.Items.Cast<Item>().FirstOrDefault();UpdateRecentDevices();
         }
         HostStatus.Text="代理在线 · 蓝牙 "+UiMessages.Server(next.S("bluetooth"));
         if(externalSelection is null)RenderOutput();
@@ -126,7 +149,7 @@ public partial class MainWindow:Window
             statuses[id]=status;
         }
         Footer.Text=$"{devices.Count} 台移动设备 · {sessions.Count} 个受控命令行";
-        rendering=false;UpdateMappingButton();
+        rendering=false;UpdateMappingButton();RenderPresentation();
     }
     private async Task DispatchExternalInput(JsonNode input)
     {
@@ -174,7 +197,7 @@ public partial class MainWindow:Window
         SessionSubtitle.Text=current is null?"从终端运行 clink terminal 或 clink codex":Status(current.S("status"))+" · "+current.S("cwd");
         var content=outputCache.TryGetValue(selected,out var output)?Strip(output):"";
         if(Output.Text!=content){var follow=Output.VerticalOffset>=Output.ExtentHeight-Output.ViewportHeight-30;Output.Text=content;if(follow)Output.ScrollToEnd();}
-        PendingStatus.Text=current?["approvals"] is JsonArray requests&&requests.Count>0?$"{requests.Count} 项交互待处理，请在命令行或移动端处理。":"";
+        PendingStatus.Text=current?["approvals"] is JsonArray requests&&requests.Count>0?$"{requests.Count} 项交互待处理，请在命令行或移动端处理。":"";PendingStatus.Visibility=PendingStatus.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
     }
     private void UpdateMappingButton()
     {
@@ -186,7 +209,7 @@ public partial class MainWindow:Window
             var observer=state?["sessions"]?.AsArray().FirstOrDefault(s=>s.S("kind")=="observer"&&s.S("observedProcessId")==external.Process.ProcessId.ToString()&&s.S("observedWindowHandle")==external.Process.WindowHandle.ToString());
             var mapped=observer?["devices"] is JsonArray observed&&observed.Any(id=>id?.ToString()==device?.Id);
             MapMobileButton.IsEnabled=external.Process.Kind=="window"&&external.Process.WindowHandle!=0&&deviceOnline;
-            MapMobileButton.Content=!deviceOnline?"平板未连接":mapped?"取消映射":"映射到移动端";return;
+            MapMobileButton.Content=!deviceOnline?"设备未连接":mapped?"取消映射":"映射到移动端";return;
         }
         var mappedSession=session?["devices"] is JsonArray ids&&ids.Any(id=>id?.ToString()==device?.Id);
         MapMobileButton.IsEnabled=deviceOnline&&session is not null;
@@ -206,7 +229,7 @@ public partial class MainWindow:Window
         SessionSubtitle.Text=$"PID {item.Process.ProcessId} · "+(item.Process.Executable.Length>0?item.Process.Executable:"进程路径不可读取");
         var content=item.Snapshot.Length==0?"正在读取终端窗口…\n\n窗口标题：\n"+item.Process.WindowTitle:item.Snapshot;
         if(Output.Text!=content)Output.Text=content;
-        PendingStatus.Text=item.Process.Kind=="window"?"移动端可输入文字、按键并响应终端内的授权提示。映射跟随该窗口当前活动的终端标签页。":"请选择该进程所在的终端窗口进行映射。";
+        PendingStatus.Text=item.Process.Kind=="window"?"":"请选择该进程所在的终端窗口进行映射。";PendingStatus.Visibility=PendingStatus.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
     }
     private async Task Scan()
     {
@@ -228,10 +251,14 @@ public partial class MainWindow:Window
                 if(existing is null)externalItems.Insert(i,entry);
                 else{existing.Update(entry.Process);var index=externalItems.IndexOf(existing);if(index!=i)externalItems.Move(index,i);}
             }
-            ExternalProcessList.SelectedItem=externalItems.FirstOrDefault(p=>externalSelection is null?p.SessionId==selected:p.Process.Id==externalSelection);
+            ExternalProcessList.SelectedItem=externalItems.FirstOrDefault(p=>externalSelection is null?p.SessionId==selected:p.Process.Id==externalSelection)??externalItems.FirstOrDefault();
             if(externalSelection is not null&&ExternalProcessList.SelectedItem is null){externalSelection=null;RenderOutput();}
-            else if(ExternalProcessList.SelectedItem is ExternalItem item){if(item.SessionId is null)RenderExternal(item);else RenderOutput();}
-            rendering=false;UpdateMappingButton();
+            else if(ExternalProcessList.SelectedItem is ExternalItem item)
+            {
+                if(item.SessionId is null){externalSelection=item.Process.Id;RenderExternal(item);}
+                else {var watch=selected!=item.SessionId;selected=item.SessionId;RenderOutput();if(watch)await Run(()=>client.Watch(selected));}
+            }
+            RefreshSessionPresentation();rendering=false;UpdateMappingButton();
         }
         catch(Exception e){Footer.Text="扫描失败："+e.Message;}
         finally{rendering=false;scanning=false;}
@@ -338,7 +365,7 @@ public partial class MainWindow:Window
         await Run(async()=>
         {
             if(state is null)throw new IOException("代理尚未就绪");
-            await RefreshPairing(CancellationToken.None);
+            if(state?["pairing"].S("code").Length is not >0)await RefreshPairing(CancellationToken.None);
             new PairDeviceWindow(this,(address,transport)=>Invite(address,transport:transport),
                 async enabled=>{await client.Action("settings",new{lan=enabled||state.B("lan")});},
                 (progress,cancel)=>UsbConnect(progress,cancel),

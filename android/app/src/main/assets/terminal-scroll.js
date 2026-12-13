@@ -1,5 +1,5 @@
 /* Touch browsing never translates gestures into terminal input keys. */
-const terminal=new Terminal({cols:120,rows:32,fontSize:12,fontFamily:'monospace',theme:{background:'#192d27',foreground:'#e4ebdd'},scrollback:5000,convertEol:false,scrollOnUserInput:false});
+const terminal=new Terminal({cols:120,rows:32,fontSize:12,fontFamily:'monospace',theme:{background:'#252c29',foreground:'#d9dfd1'},scrollback:5000,convertEol:false,scrollOnUserInput:false});
 const screen=document.getElementById('windowText'),grid=document.getElementById('terminal');
 terminal.open(grid);
 terminal.onData(s=>CodeLink.keys(s));

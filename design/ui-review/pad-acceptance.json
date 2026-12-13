@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-13T10:37:51.304881+00:00",
+  "device": "TB371FC",
+  "physicalPad": true,
+  "checks": [
+    "Pad landscape home fits one screen",
+    "Connection tab 3 visibly selects and responds",
+    "Connection tab 0 visibly selects and responds",
+    "Connection tab 1 visibly selects and responds",
+    "Bluetooth tab exposes paired computer selection",
+    "Connection tab 2 visibly selects and responds",
+    "Each transport has its own instructions and invitation input",
+    "Pad landscape displays terminal list and detail side by side",
+    "Pad landscape composer and send button remain visible with keyboard open",
+    "Pad sends input and receives the exact Windows output",
+    "Pad drafts stay with their own terminal",
+    "Pad restores the original terminal draft",
+    "Pad portrait rotation retains the session and draft",
+    "Returning to Pad landscape retains the draft",
+    "Pad fullscreen exit restores composer and draft",
+    "All Pad pages are reachable in landscape"
+  ],
+  "passed": true
+}

@@ -65,7 +65,31 @@ internal static class PairingChecks
                 Require((await Wire.Read(legacy).WaitAsync(TimeSpan.FromSeconds(10)))?.S("type") == "welcome", "Legacy paired client cannot reconnect");
                 await Wait(() => admin.CurrentState!["devices"]!.AsArray().Any(d => d.S("id") == "phone" && d.B("online") && d.S("pairingAttempt") == ""));
             }
-            Console.WriteLine("PASS: authenticated setup confirmation, denied false success, admin-only marker, legacy reconnect without stale confirmation");
+            using (var stale = await Connect())
+            {
+                await Wire.Write(stale,new{type="hello",deviceId="phone",key="lost",code},writer);
+                Require((await Wire.Read(stale).WaitAsync(TimeSpan.FromSeconds(10)))?.S("type")=="error","Stale key recovered without explicit invitation import");
+            }
+            string repairedKey;
+            await Task.Delay(3100);
+            using(var repaired=await Connect())
+            {
+                await Wire.Write(repaired,new{type="hello",deviceId="phone",key="lost",code,pairingAttempt=Guid.NewGuid().ToString("N")},writer);
+                var welcome=await Wire.Read(repaired).WaitAsync(TimeSpan.FromSeconds(10));
+                repairedKey=welcome.S("key");
+                Require(welcome.S("type")=="welcome"&&repairedKey.Length==64&&repairedKey!=key,"Fresh invitation did not repair the device key");
+            }
+            using(var oldKey=await Connect())
+            {
+                await Wire.Write(oldKey,new{type="hello",deviceId="phone",key},writer);
+                Require((await Wire.Read(oldKey).WaitAsync(TimeSpan.FromSeconds(10)))?.S("type")=="error","Superseded device key remained valid");
+            }
+            using(var reconnect=await Connect())
+            {
+                await Wire.Write(reconnect,new{type="hello",deviceId="phone",key=repairedKey},writer);
+                Require((await Wire.Read(reconnect).WaitAsync(TimeSpan.FromSeconds(10)))?.S("type")=="welcome","Repaired device could not reconnect");
+            }
+            Console.WriteLine("PASS: authenticated setup, denied false success, admin-only marker, saved reconnect, explicit invitation repairs a lost key and invalidates the old key");
         }
         finally
         {

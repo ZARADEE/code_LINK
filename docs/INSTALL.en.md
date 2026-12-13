@@ -1,13 +1,13 @@
-# Install and upgrade Code Link 2.0
+# Install and upgrade Code Link 2.1
 
 Windows hosts the task; your Android phone or tablet views and controls it. The Windows package targets x64; the Android APK requires ARM64 and Android 9 or newer. macOS / iOS use LAN; see the [Apple guide](APPLE.md).
 
 ## Download and run
 
-Get the Windows ZIP, Android APK and `SHA256SUMS.txt` from the [v2.0.0 release](https://github.com/ZARADEE/code_LINK/releases/tag/v2.0.0).
+Get the Windows ZIP, Android APK and `SHA256SUMS.txt` from the [v2.1.0 release](https://github.com/ZARADEE/code_LINK/releases/tag/v2.1.0).
 
-1. Extract all of `CodeLink-Windows-v2.0.0-en.zip` and run `CodeLink.exe`. The .NET 10 Desktop Runtime is included.
-2. Install `CodeLink-Android-v2.0.0-en.apk`, allowing the installation source and notifications when prompted.
+1. Extract all of `CodeLink-Windows-v2.1.0-en.zip` and run `CodeLink.exe`. The .NET 10 Desktop Runtime is included.
+2. Install `CodeLink-Android-v2.1.0-en.apk`, allowing the installation source and notifications when prompted.
 3. Connect using one of the methods below. Select a terminal on Android, or select a terminal and online device in Windows and choose Share with device.
 4. Send `echo hello` to a test terminal. For alerts, open More → Background & alerts and allow banners and background operation.
 
@@ -46,15 +46,15 @@ Full screen opens a landscape terminal. Top-left Back or system Back restores th
 
 ## Upgrade from 1.x or switch languages
 
-Official English and Chinese APKs share the existing signing certificate and application identity. Install over the old app to keep pairing and groups; do not uninstall first. Android 2.0 uses `versionCode` 8. Source and CI APKs may have a different key and cannot replace an official APK unless signatures match.
+Official English and Chinese APKs share the existing signing certificate and application identity. Install over the old app to keep pairing and groups; do not uninstall first. Android 2.1 uses `versionCode` 9. Source and CI APKs may have a different key and cannot replace an official APK unless signatures match.
 
 On Windows, save task state and exit Code Link and its host before replacing application files. Keep your `state` directory. Existing terminal windows may need remapping after restart. Remote pairing uses a dedicated invitation; existing USB/Bluetooth trust does not automatically enable the remote endpoint.
 
 ## Verify downloads
 
 ```powershell
-Get-FileHash .\CodeLink-Windows-v2.0.0-en.zip -Algorithm SHA256
-Get-FileHash .\CodeLink-Android-v2.0.0-en.apk -Algorithm SHA256
+Get-FileHash .\CodeLink-Windows-v2.1.0-en.zip -Algorithm SHA256
+Get-FileHash .\CodeLink-Android-v2.1.0-en.apk -Algorithm SHA256
 ```
 
 Compare with `SHA256SUMS.txt` from the same release. Android retains its development signing certificate, whose fingerprint is listed on the release page. Windows executables are not commercially code-signed. Preserve private pairing data in `state` when upgrading; do not share it.

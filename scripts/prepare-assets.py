@@ -12,3 +12,5 @@ android=root/'android/app/src/main'
 (android/'assets').mkdir(parents=True,exist_ok=True)
 icon.save(android/'res/drawable/app_icon.png')
 shutil.copyfile(out/'startup.gif',android/'assets/startup.gif')
+shutil.copyfile(root/'assets/source/home-painting.png',out/'home-painting.png')
+shutil.copyfile(out/'home-painting.png',android/'res/drawable/home_painting.png')

@@ -25,16 +25,17 @@ $desktop=[System.Windows.Automation.AutomationElement]::RootElement
 $window=$desktop.FindFirst([System.Windows.Automation.TreeScope]::Children,
     (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ProcessIdProperty),$DesktopPid))
 if(!$window){throw 'Desktop main window is absent'}
-$pair=if($Language -eq 'en'){'Pair device'}else{'连接设备'}
-$title=if($Language -eq 'en'){'First connection and device pairing'}else{'首次连接与设备配对'}
+$title=if($Language -eq 'en'){'Add device'}else{'添加新设备'}
 $dialog=$null
 try {
-    InvokeButton (Named $window $pair)
+    InvokeButton (Identified $window 'QuickConnectButton')
     $dialogCondition=New-Object System.Windows.Automation.AndCondition (
         (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ProcessIdProperty),$DesktopPid),
         (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty),$title))
     WaitFor { $script:dialog=$desktop.FindFirst($scope,$dialogCondition); $null -ne $script:dialog } 'Pairing window did not open'
     InvokeButton (Identified $dialog 'PairBluetooth')
+    $details=Named $dialog $(if($Language -eq 'en'){'Invitation link'}else{'邀请链接'})
+    $details.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
     $script:invitationBox=$null
     WaitFor { $script:invitationBox=Identified $dialog 'PairInvitation'; $null -ne $script:invitationBox } 'Existing pairing section did not expand'
     function Invitation {
@@ -56,14 +57,9 @@ try {
     WaitFor { (Invitation).code -ne $first.code } 'Refresh did not rotate the pairing code'
     $fresh=Invitation
     if($fresh.transport -ne 'Bluetooth' -or $fresh.pin -ne $first.pin){throw 'Refresh changed transport or host identity'}
-    $combo=Identified $dialog 'PairTransport'
-    $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
-    $script:usb=$null
-    WaitFor { $script:usb=Named $combo 'USB'; $null -ne $script:usb } 'USB option is absent'
-    $script:usb.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
-    $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse()
-    WaitFor { (Invitation).transport -eq 'USB' } 'Switching back to USB kept a Bluetooth invitation'
-    if((Invitation).host -ne '127.0.0.1'){throw 'USB invitation lost the loopback address'}
+    InvokeButton (Identified $dialog 'PairMode1')
+    $usb=Identified $dialog 'PairUsbConnect'
+    if(!$usb -or $usb.Current.IsOffscreen){throw 'USB pairing action is absent'}
     InvokeButton (Identified $dialog 'PairBluetooth')
     WaitFor { (Invitation).transport -eq 'Bluetooth' } 'Bluetooth entry did not restore its transport'
     Write-Output "PASS: $Language Bluetooth entry, invitation transport, honest offline status, code refresh and USB switching"

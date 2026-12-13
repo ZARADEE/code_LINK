@@ -1,0 +1,28 @@
+{
+  "version": "2.1.0",
+  "date": "2026-12-13",
+  "windowsPackages": {
+    "zh-CN": "passed extracted ZIP runtime, real WPF window, host/CLI and pairing wizard",
+    "en": "passed extracted ZIP runtime, real WPF window, host/CLI and pairing wizard"
+  },
+  "androidSignatureRetained": true,
+  "phoneInstalled": {
+    "model": "PGFM10",
+    "versionName": "2.1.0",
+    "versionCode": 9,
+    "fullAcceptance": false,
+    "reason": "Device disconnected after final installation; previous input/status checks passed, draft/fullscreen flow remains unverified on phone"
+  },
+  "checks": {
+    "desktopPresentation": "passed",
+    "windowActivityCases": 25,
+    "pairingRepair": "passed",
+    "terminalScroll": "passed",
+    "reminderState": "passed",
+    "workspaceStats": "passed",
+    "documentation": "passed",
+    "englishTranslations": 471
+  },
+  "physicalPad": "design/ui-review/pad-acceptance.json",
+  "remoteRoundtrip": "design/ui-review/remote-acceptance.json"
+}

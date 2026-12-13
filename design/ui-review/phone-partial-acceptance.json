@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-13T10:47:21.558377+00:00",
+  "model": "PGFM10",
+  "physicalDevice": true,
+  "checks": [
+    "Phone and desktop confirm USB transport",
+    "Home fits one screen without a scroll container",
+    "Running tile reacts to a real console running marker",
+    "Pending tile reacts to a real console approval marker",
+    "B progress advances when a real console completes",
+    "Phone composer sends input to the Windows terminal with the keyboard open"
+  ],
+  "passed": false
+}

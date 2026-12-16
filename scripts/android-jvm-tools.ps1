@@ -21,6 +21,35 @@ function Write-AndroidArguments([string]$Path, [string[]]$Arguments) {
     [IO.File]::WriteAllLines($Path, $lines, (New-Object Text.UTF8Encoding($false)))
 }
 
+function Invoke-AndroidJvmClass {
+    param([string[]]$Classpath, [string]$MainClass, [string[]]$Arguments = @())
+    # Windows Java launchers can also lose Unicode passed directly in -cp.
+    # A classpath JAR keeps launcher arguments ASCII; manifest URLs encode all
+    # Unicode paths, including directory entries, without copying the classes.
+    $relative = '.local/kotlin-migration/launchers/' + [guid]::NewGuid().ToString('N')
+    $directory = Join-Path (Get-Location).ProviderPath $relative
+    New-Item -ItemType Directory -Force $directory | Out-Null
+    $urls = foreach ($entry in $Classpath) {
+        $resolved = (Resolve-Path -LiteralPath $entry).ProviderPath
+        if (Test-Path -LiteralPath $resolved -PathType Container) { $resolved = $resolved.TrimEnd('\', '/') + '/' }
+        ([Uri]$resolved).AbsoluteUri
+    }
+    $line = 'Class-Path: ' + ($urls -join ' ')
+    $lines = @('Manifest-Version: 1.0')
+    while ($line.Length -gt 70) { $lines += $line.Substring(0, 70); $line = ' ' + $line.Substring(70) }
+    $lines += $line
+    $bytes = [Text.Encoding]::ASCII.GetBytes(($lines -join "`r`n") + "`r`n`r`n")
+    Add-Type -AssemblyName System.IO.Compression
+    $stream = [IO.File]::Create((Join-Path $directory 'classpath.jar'))
+    $archive = New-Object IO.Compression.ZipArchive($stream, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $manifest = $archive.CreateEntry('META-INF/MANIFEST.MF').Open()
+        try { $manifest.Write($bytes, 0, $bytes.Length) }
+        finally { $manifest.Dispose() }
+    } finally { $archive.Dispose(); $stream.Dispose() }
+    Invoke-AndroidTool 'java' (@('-cp', "$relative/classpath.jar", $MainClass) + $Arguments)
+}
+
 function Invoke-AndroidJvmCompile {
     param([string[]]$Sources, [string]$Classes, [string[]]$Classpath = @())
     if (-not (Test-Path -LiteralPath $androidKotlinRuntime)) {

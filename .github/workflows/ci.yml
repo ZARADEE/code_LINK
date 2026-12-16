@@ -32,6 +32,8 @@ jobs:
         run: node scripts/test-terminal-scroll.cjs
       - name: Fetch pinned build tools
         run: python scripts/setup-tools.py
+      - name: Test Android behavior, legacy state and mixed JVM calls
+        run: ./scripts/test-android-jvm.ps1
       - name: Install Rust for remote transport
         run: rustup toolchain install 1.100.0 --profile minimal --no-self-update
       - name: Select Rust and prepare Android native tools
@@ -55,8 +57,6 @@ jobs:
         run: ./scripts/build-android.ps1
       - name: Build English Android APK
         run: ./scripts/build-android.ps1 -Language en
-      - name: Test Android behavior, legacy state and mixed JVM calls
-        run: ./scripts/test-android-jvm.ps1
       - name: Build and verify mixed Java-Kotlin JNI probe
         run: ./scripts/build-remote-probe.ps1
       - name: Test terminal activity detection

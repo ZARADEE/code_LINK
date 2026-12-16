@@ -37,13 +37,20 @@ function Invoke-AndroidJvmCompile {
         $arguments = @('-no-stdlib', '-no-reflect', '-Xjdk-release=8', '-Xlambdas=class', '-classpath', $cp, '-d', $Classes) + $Sources
         $response = Join-Path $stage 'kotlinc.args'
         Write-AndroidArguments $response $arguments
-        Invoke-AndroidTool 'java' @('-Xmx1g', '-cp', "$androidKotlinHome/lib/*", 'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', "@$response")
+        # Keep the launcher argument ASCII. Java's Windows launcher can replace
+        # non-ASCII characters in @file paths on an English system locale.
+        # Source/output paths remain UTF-8 inside the compiler response file.
+        Push-Location $stage
+        try { Invoke-AndroidTool 'java' @('-Xmx1g', '-cp', "$androidKotlinHome/lib/*", 'org.jetbrains.kotlin.cli.jvm.K2JVMCompiler', '@kotlinc.args') }
+        finally { Pop-Location }
     }
     if ($javaSources.Count -gt 0) {
         $arguments = @('-encoding', 'UTF-8', '-Xlint:-options', '--release', '8', '-classpath', $cp, '-d', $Classes) + $javaSources
         $response = Join-Path $stage 'javac.args'
         Write-AndroidArguments $response $arguments
-        Invoke-AndroidTool 'javac' @("@$response")
+        Push-Location $stage
+        try { Invoke-AndroidTool 'javac' @('@javac.args') }
+        finally { Pop-Location }
     }
 }
 

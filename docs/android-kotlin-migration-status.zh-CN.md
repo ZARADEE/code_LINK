@@ -16,6 +16,8 @@
 
 每次构建使用独立的 class/JAR/DEX 目录，打包全部 `classes*.dex`，通过 UTF-8 response file 传参。JVM 测试实际使用含空格、中文的输出路径，双向调用及 R 引用通过。APK 仅增加 stdlib，编译器、reflect 实现和编译器使用的 coroutines 等依赖留在构建机器。测试使用真实 org.json 20240303，Android 继续使用平台 JSON 实现。
 
+合并前 CI 首轮在英文 Windows runner 暴露了启动器对中文 `@file` 路径的编码问题，应用中英 APK 构建均已通过，随后 JVM 测试因参数文件名变成 `??` 而失败。现从参数文件所在目录传入 ASCII 相对文件名，文件内继续保存 UTF-8 的完整源码/输出路径；保留含空格和中文的测试目录，并把 JVM 测试提前至 CI 原生构建前执行。
+
 重复工具准备曾因运行中的 ADB 占用 `adb.exe` 失败。脚本现逐文件对照已校验 ZIP 的 SHA-256 内容，一致时跳过覆盖，不一致时重新提取；重跑准备通过，未停止 ADB。Windows NuGet 还原在沙箱中受限，获得工具联网批准后，中英构建均通过。
 
 CI 和 release 工作流已加入统一 JVM 测试、本地化测试和探针构建；没有触发远程 GitHub Actions。旧 Java 行号补丁脚本 refine-android.py、repair-android-text.cjs 已退役，调用时明确报错退出。构建说明、源码导读和实际源码链接同步更新。

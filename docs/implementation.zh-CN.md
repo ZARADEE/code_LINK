@@ -21,7 +21,7 @@
 | 外部命令行 | 进程与窗口扫描；UI Automation 文本快照；独立 ConsoleBridge 使用 AttachConsole / WriteConsoleInputW 投递按键 |
 | 受管理终端 | `clink terminal` 通过 ConPTY 启动真实命令行，本地和移动端均可输入 |
 | Codex 接入 | `clink codex` 使用本机 app-server，处理结构化授权、问题、输出与回合结束 |
-| Android | Java 原生 View，Android 蓝牙、通知和密钥库；本地 WebView 显示终端文本，ConPTY 使用 xterm.js |
+| Android | Kotlin 原生 View，Android 蓝牙、通知和密钥库；本地 WebView 显示终端文本，ConPTY 使用 xterm.js |
 | 互联网远程 | 内嵌 Rust / iroh 1.5.0，QUIC 直连或公共中继；应用层保留 TLS 绑定与设备鉴权 |
 | USB | ADB reverse + TLS，检测并修复缺失的当前业务端口映射 |
 | 蓝牙 | 配对后的加密 RFCOMM 和应用设备鉴权；不需要 PAN |
@@ -69,7 +69,7 @@
 
 技术依据：[Android 连接设备前台服务](https://developer.android.com/develop/background-work/services/fgs/service-types#connected-device)、[通知通道优先级](https://developer.android.com/develop/ui/compose/notifications/channels)、[Doze 与电池优化限制](https://developer.android.com/training/monitoring-device-state/doze-standby)。旧“任务完成”通道的优先级不能由应用直接修改，因此 1.2.0 使用独立的高优先级完成横幅通道；用户之后对该通道的设置会被保留。
 
-后台真机测试使用真实有限 PowerShell 任务，记录在 `research/pad-background-acceptance.json`；横幅画面见 `research/a-banner.png`、`research/b-banner.png`。测试脚本为 `scripts/test-pad-background.py`；提醒状态与输出缓存分别有纯 Java 行为测试。长时间耗电、系统强回收后的各厂商行为以及蓝牙/局域网锁屏连接仍需专项持续验证。
+后台真机测试使用真实有限 PowerShell 任务，记录在 `research/pad-background-acceptance.json`；横幅画面见 `research/a-banner.png`、`research/b-banner.png`。测试脚本为 `scripts/test-pad-background.py`；提醒状态与输出缓存分别有 JVM 行为测试，原 Java 测试直接验证 Kotlin 实现。长时间耗电、系统强回收后的各厂商行为以及蓝牙/局域网锁屏连接仍需专项持续验证。
 
 结构化事件依据：[Codex app-server 官方文档](https://learn.chatgpt.com/docs/app-server)，本次核对了回合结束的 completed / interrupted / failed 状态和服务端授权请求。窗口识别不冒充这些协议事件。
 
@@ -112,6 +112,8 @@ dotnet build desktop/CodeLink.Smoke/CodeLink.Smoke.csproj -c Release
 dotnet desktop/CodeLink.Smoke/bin/Release/net10.0/CodeLink.Smoke.dll --transport
 ```
 
-Windows 构建需要 .NET 10 SDK；当前机器使用已安装的 .NET 10 预览 SDK，产物依赖 .NET 10 Desktop Runtime。Android 使用本机 Java 21 和 `.tools` 内 Android SDK 工具，minSdk 28 / targetSdk 34，APK 为本地测试签名，不包含云端依赖。指定 JPG 图标和 GIF 启动画面已经打包。
+Windows 构建需要 .NET 10 SDK；当前机器使用已安装的 .NET 10 预览 SDK，产物依赖 .NET 10 Desktop Runtime。Android 使用本机 JDK 21、固定 Kotlin 2.0.21 和 `.tools` 内 Android SDK 工具，minSdk 28 / targetSdk 34，APK 为本地测试签名，不包含云端依赖。指定 JPG 图标和 GIF 启动画面已经打包。
 
 保留完整 Windows 输出目录，不要单独复制 exe。`runtime.json` 指定实例名和本地状态目录；本机联调使用 v2 实例，独立分发包使用自身 state 目录。不要把 `.local` 的设备密钥和证书复制给其他电脑。
+
+2026-12-16 已完成 Android 15 个业务类的 Kotlin 源码迁移，中英文 APK、JVM 行为和静态接口检查通过；本轮设备验收状态与历史 Java 版本的真机记录分别记录，见 [迁移执行记录](android-kotlin-migration-status.zh-CN.md)。

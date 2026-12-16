@@ -9,7 +9,7 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -26,6 +26,8 @@ jobs:
         run: python scripts/check-docs.py
       - name: Validate English translations
         run: python scripts/localize-sources.py check
+      - name: Test Kotlin and existing localization rules
+        run: python -m unittest discover -s scripts -p test_localize_sources.py
       - name: Test Android terminal gestures and history
         run: node scripts/test-terminal-scroll.cjs
       - name: Fetch pinned build tools
@@ -53,18 +55,10 @@ jobs:
         run: ./scripts/build-android.ps1
       - name: Build English Android APK
         run: ./scripts/build-android.ps1 -Language en
-      - name: Test reminders and background output cache
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force .local/java-tests | Out-Null
-          javac -encoding UTF-8 -d .local/java-tests android/app/src/main/java/com/codelink/app/ReminderState.java android/app/src/main/java/com/codelink/app/OutputCache.java android/app/src/main/java/com/codelink/app/WorkspaceStats.java android/tests/ReminderStateTest.java android/tests/OutputCacheTest.java android/tests/WorkspaceStatsTest.java
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          java -cp .local/java-tests com.codelink.app.ReminderStateTest
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          java -cp .local/java-tests com.codelink.app.OutputCacheTest
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          java -cp .local/java-tests com.codelink.app.WorkspaceStatsTest
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test Android behavior, legacy state and mixed JVM calls
+        run: ./scripts/test-android-jvm.ps1
+      - name: Build and verify mixed Java-Kotlin JNI probe
+        run: ./scripts/build-remote-probe.ps1
       - name: Test terminal activity detection
         run: dotnet run --project desktop/CodeLink.Smoke/CodeLink.Smoke.csproj --configuration Release -- --activity
       - name: Test authenticated pairing confirmation

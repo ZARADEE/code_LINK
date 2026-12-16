@@ -15,6 +15,98 @@ HAN = re.compile(r'[\u3400-\u9fff]')
 EXCLUDED = {'desktop/CodeLink.Core/WindowActivity.cs'}
 
 
+def kotlin_literals(text):
+    """Scan Kotlin strings, including nested expressions and nested comments.
+
+    Yield the whole template as one catalogue key; expressions are code and
+    must survive translation byte for byte. Character literals are skipped.
+    """
+    size = len(text)
+
+    def comment(i):
+        if text.startswith('//', i):
+            end = text.find('\n', i)
+            return size if end < 0 else end + 1
+        depth, i = 1, i + 2
+        while depth and i < size:
+            if text.startswith('/*', i): depth, i = depth + 1, i + 2
+            elif text.startswith('*/', i): depth, i = depth - 1, i + 2
+            else: i += 1
+        if depth: raise ValueError('Unclosed Kotlin comment')
+        return i
+
+    def expression(i):
+        depth = 1
+        while i < size:
+            if text.startswith(('//', '/*'), i): i = comment(i)
+            elif text[i] in ('"', "'"): i = quoted(i)[1]
+            elif text[i] == '{': depth, i = depth + 1, i + 1
+            elif text[i] == '}':
+                depth, i = depth - 1, i + 1
+                if depth == 0: return i
+            else: i += 1
+        raise ValueError('Unclosed Kotlin template expression')
+
+    def quoted(start):
+        raw = text.startswith('"""', start)
+        delimiter = '"""' if raw else text[start]
+        i = start + len(delimiter)
+        templates = []
+        while i < size:
+            if text.startswith(delimiter, i): return i, i + len(delimiter), templates
+            if text[i] == '\\' and not raw: i += 2
+            elif text[start] == '"' and text.startswith('${', i):
+                end = expression(i + 2)
+                templates.append(text[i:end])
+                i = end
+            elif text[start] == '"' and text[i] == '$':
+                match = re.match(r'\$(?:[^\W\d]|_)[\w]*', text[i:], re.UNICODE)
+                if match:
+                    templates.append(match[0])
+                    i += len(match[0])
+                else: i += 1
+            else: i += 1
+        raise ValueError('Unclosed Kotlin literal near ' + text[start:start + 60])
+
+    i = 0
+    while i < size:
+        if text.startswith(('//', '/*'), i): i = comment(i)
+        elif text[i] in ('"', "'"):
+            start = i
+            end, i, templates = quoted(start)
+            if text[start] == '"':
+                yield start + (3 if text.startswith('"""', start) else 1), end, templates
+        else: i += 1
+
+
+def source_literals(text, suffix):
+    if suffix == '.kt':
+        yield from ((start, end) for start, end, _ in kotlin_literals(text))
+    else:
+        yield from literals(text, suffix in ('.xaml', '.xml'))
+
+
+def kotlin_string(value):
+    """Encode a value, not a JSON literal: Kotlin also interprets dollar signs."""
+    escaped = []
+    replacements = {'\\': '\\\\', '"': '\\"', '$': '\\$', '\n': '\\n', '\r': '\\r', '\t': '\\t', '\b': '\\b'}
+    for char in value:
+        escaped.append(replacements.get(char, '\\u%04x' % ord(char) if ord(char) < 32 else char))
+    return '"' + ''.join(escaped) + '"'
+
+
+def validate_kotlin_translation(original, translated, raw=False):
+    delimiter = '"""' if raw else '"'
+    def parse(value):
+        wrapped = delimiter + value + delimiter
+        spans = list(kotlin_literals(wrapped))
+        if len(spans) != 1 or spans[0][0] != len(delimiter) or spans[0][1] != len(wrapped) - len(delimiter):
+            raise ValueError('Translation must remain a single Kotlin string')
+        return spans[0][2]
+    if parse(original) != parse(translated):
+        raise ValueError('Kotlin interpolation changed: ' + original)
+
+
 def literals(text, xml=False):
     """Yield literal contents, including a whole interpolated C# string."""
     if xml:
@@ -76,7 +168,7 @@ def sources():
     for directory in ('desktop', 'android/app/src/main'):
         for path in sorted((ROOT / directory).rglob('*')):
             relative = path.relative_to(ROOT).as_posix()
-            if path.suffix in ('.cs', '.java', '.xaml', '.xml') and not {'bin', 'obj'}.intersection(path.parts) and 'CodeLink.Smoke' not in path.parts and relative not in EXCLUDED:
+            if path.suffix in ('.cs', '.java', '.kt', '.xaml', '.xml') and not {'bin', 'obj'}.intersection(path.parts) and 'CodeLink.Smoke' not in path.parts and relative not in EXCLUDED:
                 yield path
 
 
@@ -84,7 +176,7 @@ def messages():
     result = {}
     for path in sources():
         content = path.read_text(encoding='utf-8-sig')
-        for start, end in literals(content, path.suffix in ('.xaml', '.xml')):
+        for start, end in source_literals(content, path.suffix):
             value = content[start:end]
             if HAN.search(value): result.setdefault(value, []).append(path.relative_to(ROOT).as_posix())
     return result
@@ -111,6 +203,13 @@ def main():
         expressions = re.findall(r'(?<!\{)\{[^{}]+\}(?!\})', original)
         if expressions != re.findall(r'(?<!\{)\{[^{}]+\}(?!\})', translated):
             raise SystemExit('Interpolation changed: ' + original)
+    for path in sources():
+        if path.suffix != '.kt': continue
+        content = path.read_text(encoding='utf-8-sig')
+        for start, end, _ in kotlin_literals(content):
+            original = content[start:end]
+            if HAN.search(original):
+                validate_kotlin_translation(original, catalog[original], content[max(0, start-3):start] == '"""')
     if args.mode == 'check':
         print(f'OK: {len(entries)} English translations; interpolation expressions preserved')
         return
@@ -138,7 +237,7 @@ def main():
     manifest_path.write_text(json.dumps(sorted(copied)), encoding='utf-8')
     for path in sources():
         content = path.read_text(encoding='utf-8-sig')
-        spans = list(literals(content, path.suffix in ('.xaml', '.xml')))
+        spans = list(source_literals(content, path.suffix))
         for start, end in reversed(spans):
             original = content[start:end]
             if HAN.search(original): content = content[:start] + catalog[original] + content[end:]
@@ -157,17 +256,19 @@ def main():
             target_text = json.loads('"' + catalog[original] + '"')
         except json.JSONDecodeError:
             continue
-        pairs.append('  TEXT.put(' + json.dumps(source_text) + ',' + json.dumps(target_text) + ');')
+        pairs.append('        ' + kotlin_string(source_text) + ' to ' + kotlin_string(target_text) + ',')
         csharp_pairs.append('  [' + json.dumps(source_text) + ']=' + json.dumps(target_text) + ',')
-    java = '\n'.join([
-        'package com.codelink.app;',
-        'public final class UiMessages {',
-        ' private static final java.util.Map<String,String> TEXT=new java.util.HashMap<>();',
-        ' static {', *pairs, ' }',
-        ' private UiMessages() {}',
-        ' public static String server(String message) { return TEXT.containsKey(message)?TEXT.get(message):message; }',
+    kotlin = '\n'.join([
+        'package com.codelink.app',
+        '',
+        'object UiMessages {',
+        '    private val text = hashMapOf(', *pairs, '    )',
+        '    @JvmStatic fun server(message: String): String = text[message] ?: message',
         '}', ''])
-    (destination / 'android/app/src/main/java/com/codelink/app/UiMessages.java').write_text(java, encoding='utf-8')
+    message_dir = destination / 'android/app/src/main/java/com/codelink/app'
+    # Also retire files produced before the source manifest tracked Kotlin.
+    (message_dir / 'UiMessages.java').unlink(missing_ok=True)
+    (message_dir / 'UiMessages.kt').write_text(kotlin, encoding='utf-8')
     csharp = '\n'.join([
         'namespace CodeLink;',
         'public static class UiMessages {',

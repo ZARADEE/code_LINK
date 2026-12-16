@@ -13,6 +13,8 @@ Windows / Android 远程功能新增 Rust 通信库。准备原有工具后先�
 | Node.js 22 或更新版本 | 终端手势测试与远程验收脚本 |
 | Rust 1.100.0 stable + MSVC C++ 构建工具 | Windows / Android 远程通信库 |
 
+编译器与 stdlib 的版本、下载地址和摘要固定在 `scripts/setup-tools.py`。本地 D8 8.6.2-dev 支持 Kotlin 2.0；兼容依据与迁移实测见 [执行记录](android-kotlin-migration-status.zh-CN.md)。
+
 ## 获取依赖
 
 ```powershell
@@ -22,7 +24,7 @@ python scripts/setup-tools.py
 ./scripts/setup-remote.ps1
 ```
 
-脚本从 Google 官方仓库下载 Android Build Tools 35.0.0、API 35 平台和 Platform Tools 37.0.1，从 Maven Central 下载 ZXing 3.5.3。每份输入都校验固定 SHA-256，保存在被 Git 忽略的 `.tools`。Android SDK 的使用适用其[许可条款](https://developer.android.com/studio/terms)。QRCoder 1.6.0 由 NuGet 在 .NET 构建时还原。
+脚本从 Google 官方仓库下载 Android Build Tools 35.0.0、API 35 平台和 Platform Tools 37.0.1，从 Maven Central 下载 ZXing 3.5.3、Kotlin 2.0.21 编译器及其固定依赖、stdlib，以及仅用于 JVM 测试的 org.json 20240303。每份输入都校验固定 SHA-256，保存在被 Git 忽略的 `.tools`。Android SDK 的使用适用其[许可条款](https://developer.android.com/studio/terms)。QRCoder 1.6.0 由 NuGet 在 .NET 构建时还原。
 
 仓库已经包含生成后的图标和动画。需要替换素材时，在 `assets/source/` 放入有权使用的 `naiwa_0066.jpg` 和 `naiwa_0050.gif`，安装 Pillow 后运行 `python scripts/prepare-assets.py`。
 
@@ -37,7 +39,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1
 
 输出分别为 `dist/desktop/CodeLink.exe`、`dist/desktop/clink.exe` 和 `dist/CodeLink-Android-zh-CN.apk`。桌面便携包必须保留整个输出目录。首次运行时，本机状态保存在该目录下的 `state`；不要把它打包或提交到仓库。
 
-Android 当前直接使用 `aapt`、`javac`、`d8`、`zipalign`、`apksigner` 构建，尚未迁移到 Gradle。构建脚本会生成本机调试签名文件 `.local/CodeLink.debug.keystore`。官方 2.0.0 APK 沿用原有开发签名；本地新生成的密钥和 CI 临时密钥不能覆盖官方安装包。需要切换签名时先卸载，卸载会清除平板上的配对、分组和已读记录。密钥不随源码分发。
+Android 使用固定 Kotlin 2.0.21，通过 -Xjdk-release=8 限定 JDK API 与 JVM target 为 8。构建顺序为 `aapt` 生成 R.java → Kotlin 编译器解析 Kotlin/Java 源码并输出 Kotlin class → `javac --release 8` 编译剩余 Java → `jar` → D8 → `zipalign` → `apksigner`。应用、JNI 探针和 JVM 测试共用 `scripts/android-jvm-tools.ps1`；每轮使用新的 class/DEX 目录并打包全部 `classes*.dex`。只有 stdlib 作为运行依赖进入 APK，编译器依赖留在构建机器。构建后自动验证 JNI、WebView 桥、运行类、资产、许可证、签名和 16 KB ZIP 对齐。构建脚本会生成本机调试签名文件 `.local/CodeLink.debug.keystore`。官方 2.0.0 APK 沿用原有开发签名；本地新生成的密钥和 CI 临时密钥不能覆盖官方安装包。覆盖升级须使用同一证书并保留已有安装；证书不一致时在独立测试设备上验证。密钥不随源码分发。
 
 USB 安装需要已授权的 Android 设备：
 
@@ -45,19 +47,21 @@ USB 安装需要已授权的 Android 设备：
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1 -Install
 ```
 
+同一 USB 设备只使用一个 ADB 服务。本地安装和 `pad-ui.py` 优先查找已经运行的服务，避免探测未使用的端口时另起服务争用 USB。需要固定端口时设置 `$env:CODELINK_ADB_PORT='5037'`，真机脚本还应明确设置 `CODELINK_TEST_SERIAL`。
+
 ## 不依赖设备的检查
 
 ```powershell
 python scripts/check-docs.py
 node scripts/test-terminal-scroll.cjs
-New-Item -ItemType Directory -Force .local/java-tests | Out-Null
-javac -encoding UTF-8 -d .local/java-tests android/app/src/main/java/com/codelink/app/ReminderState.java android/app/src/main/java/com/codelink/app/OutputCache.java android/tests/ReminderStateTest.java android/tests/OutputCacheTest.java
-java -cp .local/java-tests com.codelink.app.ReminderStateTest
-java -cp .local/java-tests com.codelink.app.OutputCacheTest
+python scripts/localize-sources.py check
+python -m unittest discover -s scripts -p test_localize_sources.py
+./scripts/test-android-jvm.ps1
+./scripts/build-remote-probe.ps1
 dotnet run --project desktop/CodeLink.Smoke/CodeLink.Smoke.csproj --configuration Release -- --activity
 ```
 
-CI 在 Windows runner 中执行桌面和 APK 构建、Java 行为测试、终端状态识别样例和文档检查。自动构建通过不能代替真机 USB、蓝牙、输入投递或厂商后台策略验收。
+CI 在 Windows runner 中执行桌面和 APK 构建、Kotlin/Java 混编及 JVM 行为测试、终端状态识别样例和文档检查。自动构建通过不能代替真机 USB、蓝牙、输入投递或厂商后台策略验收。
 
 v1.4 新增 `python scripts/test-windows-package.py dist/desktop`，验证包内运行时、真实 WPF 窗口、CLI/代理通信和输入桥接；参数也可传入发布 ZIP，以验证用户下载并解压后的内容。打包读取本轮构建生成的 `build-files.json`，排除残留文件与本机状态。
 

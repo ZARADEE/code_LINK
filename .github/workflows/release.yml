@@ -10,7 +10,7 @@ jobs:
     # Apple-only rebuild tags are published by apple.yml; retain the Android key.
     if: ${{ !contains(github.ref_name, '-apple.') }}
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -32,6 +32,12 @@ jobs:
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$($manifest.manifest.versionName)") { throw 'Tag differs from Android version' }
       - name: Fetch verified build tools
         run: python scripts/setup-tools.py
+      - name: Validate translations
+        run: python scripts/localize-sources.py check
+      - name: Test Kotlin and existing localization rules
+        run: python -m unittest discover -s scripts -p test_localize_sources.py
+      - name: Test Android behavior, legacy state and mixed JVM calls
+        run: ./scripts/test-android-jvm.ps1
       - name: Install Rust for remote transport
         run: rustup toolchain install 1.100.0 --profile minimal --no-self-update
       - name: Select Rust and prepare Android native tools
@@ -53,6 +59,8 @@ jobs:
         run: ./scripts/build-android.ps1
       - name: Build English Android test APK
         run: ./scripts/build-android.ps1 -Language en
+      - name: Build and verify mixed Java-Kotlin JNI probe
+        run: ./scripts/build-remote-probe.ps1
       - name: Assemble clean packages and checksums
         run: python scripts/package-release.py
       - name: Launch extracted Windows release ZIPs

@@ -9,7 +9,7 @@ flowchart LR
     W[Windows WPF 面板] --> H[电脑上的 CodeLink.Host]
     M[macOS SwiftUI 面板] --> H
     C[clink 命令行] --> H
-    A[Android Java 客户端] <--> H
+    A[Android Kotlin 客户端] <--> H
     I[iPhone / iPad SwiftUI 客户端] <--> H
     H <--> P[托管终端 PTY]
     H <--> X[本机 Codex]
@@ -24,7 +24,7 @@ flowchart LR
 | --- | --- | --- |
 | Windows 桌面 | C#、.NET 10、WPF | 窗口列表、设备配对、输出观察和托盘入口 |
 | 共享主机与 CLI | C#、.NET 10 | 管理会话、认证、消息路由、终端和 Codex |
-| Android | Java、Android 原生 View | 界面、USB / 蓝牙 / LAN 连接、前台服务与通知 |
+| Android | Kotlin、Android 原生 View | 界面、USB / 蓝牙 / LAN 连接、前台服务与通知 |
 | macOS / iOS | Swift、SwiftUI、Network、Security | Apple 原生界面、网络连接与钥匙串存储 |
 | 终端画面 | xterm.js、WebView / WKWebView | 显示终端控制序列、接收键盘输入 |
 | Windows 终端 | ConPTY、Windows API、UI Automation | 托管终端以及已有终端窗口的读取和输入 |
@@ -32,7 +32,7 @@ flowchart LR
 | 构建与发布 | PowerShell、Python、Bash、GitHub Actions | 构建、翻译校验、打包与合并检查 |
 | 项目网站 | 静态 HTML、CSS、GitHub Pages | 介绍、下载入口、截图和搜索元数据 |
 
-Android 没有使用 Flutter 或 React Native，也没有依赖 Gradle 来完成当前发布构建。脚本直接调用 Android SDK 的资源打包、Java 编译、DEX 转换和 APK 签名工具。Apple 工程由 XcodeGen 根据 `apple/project.yml` 生成。
+Android 没有使用 Flutter 或 React Native，也没有依赖 Gradle 来完成当前发布构建。脚本直接调用 Android SDK 的资源打包、Kotlin/Java 混编、DEX 转换和 APK 签名工具。Apple 工程由 XcodeGen 根据 `apple/project.yml` 生成。
 
 ## 2. 先看这几个目录
 
@@ -43,7 +43,7 @@ Android 没有使用 Flutter 或 React Native，也没有依赖 Gradle 来完成
 | [desktop/CodeLink.Core/Models.cs](../desktop/CodeLink.Core/Models.cs) | 会话、设备、交互请求等数据模型 |
 | [desktop/CodeLink.Core/Wire.cs](../desktop/CodeLink.Core/Wire.cs) | 消息怎样从字节流还原为 JSON |
 | [desktop/CodeLink.Desktop/MainWindow.xaml.cs](../desktop/CodeLink.Desktop/MainWindow.xaml.cs) | Windows 界面怎样调用主机和读取外部窗口 |
-| [android/app/src/main/java/com/codelink/app/LinkRuntime.java](../android/app/src/main/java/com/codelink/app/LinkRuntime.java) | Android 界面、连接和提醒怎样协作 |
+| [android/app/src/main/java/com/codelink/app/LinkRuntime.kt](../android/app/src/main/java/com/codelink/app/LinkRuntime.kt) | Android 界面、连接和提醒怎样协作 |
 | [apple/Shared/LinkModel.swift](../apple/Shared/LinkModel.swift) | Apple 界面状态、动作确认和重连逻辑 |
 | [scripts](../scripts) | 从源码到各平台发布包的完整入口 |
 
@@ -87,7 +87,7 @@ Mac 把 `forkpty` 放进独立小程序，是为了让创建子进程的工作�
 
 ## 5. A / B 提醒为什么单独做成模块
 
-界面负责展示，提醒模块负责判断事件。Android 的主要实现是 [ReminderState.java](../android/app/src/main/java/com/codelink/app/ReminderState.java)，Apple 对应 [Reminders.swift](../apple/Shared/Reminders.swift)。
+界面负责展示，提醒模块负责判断事件。Android 的主要实现是 [ReminderState.kt](../android/app/src/main/java/com/codelink/app/ReminderState.kt)，Apple 对应 [Reminders.swift](../apple/Shared/Reminders.swift)。
 
 - A 组关注单个任务，每个任务完成后产生提醒。
 - B 组关注当前一批运行过的任务，等这一批满足完成条件后再提醒。
@@ -97,7 +97,7 @@ Mac 把 `forkpty` 放进独立小程序，是为了让创建子进程的工作�
 
 提醒还有“是否未读”和“点通知后打开哪个会话”的问题。因此事件状态、通知显示和界面当前选中的任务应当分别管理。
 
-Android 把连接放进前台服务，让 Activity 切到后台或重建后仍可接收状态。主要入口是 [LinkService.java](../android/app/src/main/java/com/codelink/app/LinkService.java) 和 [LinkNotifications.java](../android/app/src/main/java/com/codelink/app/LinkNotifications.java)。
+Android 把连接放进前台服务，让 Activity 切到后台或重建后仍可接收状态。主要入口是 [LinkService.kt](../android/app/src/main/java/com/codelink/app/LinkService.kt) 和 [LinkNotifications.kt](../android/app/src/main/java/com/codelink/app/LinkNotifications.kt)。
 
 iOS 的运行范围不同。当前实现进入后台后暂停连接，回到前台再重连，没有云推送服务。新增 iOS 功能时不能直接沿用 Android 常驻后台的假设。
 
@@ -105,7 +105,7 @@ iOS 的运行范围不同。当前实现进入后台后暂停连接，回到前�
 
 配对邀请包含连接地址、短期配对码和主机证书指纹。首次配对后，设备获得自己的凭据，后续重连不必每次重新扫码。主机仍要逐次检查动作权限。
 
-Windows 使用系统保护机制保存敏感数据；Mac 使用 Keychain 中的密钥保护主机秘密；Apple 移动端把设备凭据存入 Keychain。Android 连接和凭据逻辑见 [LinkConnection.java](../android/app/src/main/java/com/codelink/app/LinkConnection.java)。
+Windows 使用系统保护机制保存敏感数据；Mac 使用 Keychain 中的密钥保护主机秘密；Apple 移动端把设备凭据存入 Keychain。Android 连接和凭据逻辑见 [LinkConnection.kt](../android/app/src/main/java/com/codelink/app/LinkConnection.kt)。
 
 二次开发时，最容易出问题的是把调试方便当成正式行为。例如发布目录里混入自己的 `state`、配对文件或证书，打印整段配对信息，绕过证书指纹，或者重连后自动重放之前的写入动作。打包脚本采用白名单，并生成干净的运行配置，就是为了隔开应用文件与用户数据。
 
@@ -149,3 +149,5 @@ Apple 界面当前使用英文，Mac 主机也使用生成后的英文源码。M
 第一次贡献可以从一个小改动开始，例如完善空状态提示、增加一条有明确输入和预期结果的状态识别样例，或补充一个手机布局问题。把复现步骤、修改原因和验证结果放进 PR，下一位维护者就能理解这个改动。
 
 继续阅读：[项目当前实现](../docs/implementation.zh-CN.md) · [Apple 平台范围](../docs/APPLE.md) · [贡献指南](../CONTRIBUTING.md) · [功能与仓库差距评估](../docs/project-review.zh-CN.md)。
+
+Android 的统一 JVM 验证入口为 `scripts/test-android-jvm.ps1`，原 Java 测试继续验证 Kotlin 实现，并覆盖旧状态恢复、目录合并、跨语言消息及 Java/Kotlin/R 双向引用。工具链与命令见 [构建说明](BUILDING.md)，本轮结果见 [迁移执行记录](android-kotlin-migration-status.zh-CN.md)。

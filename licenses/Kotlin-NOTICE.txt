@@ -1,0 +1,12 @@
+=========================================================================
+   ==  NOTICE file corresponding to the section 4 d of                    ==
+   ==  the Apache License, Version 2.0,                                   ==
+   ==  in this case for the Kotlin Compiler distribution.                 ==
+   =========================================================================
+
+   Kotlin Compiler
+   Copyright 2010-2024 JetBrains s.r.o and respective authors and developers
+
+Code Link bundles the unmodified Kotlin standard library 2.0.21 runtime.
+Upstream license and notice, tag v2.0.21:
+https://github.com/JetBrains/kotlin/tree/v2.0.21/license

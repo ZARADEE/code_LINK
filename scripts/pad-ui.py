@@ -1,10 +1,27 @@
 """Limited real-device UI smoke helpers for the Code Link application."""
 from pathlib import Path
-import subprocess, xml.etree.ElementTree as ET, re, sys, time, os
+import subprocess, xml.etree.ElementTree as ET, re, sys, time, os, socket
 root=Path(__file__).resolve().parent.parent
 exe=str(root/'.tools/platform-tools/adb.exe')
 serial=os.environ.get('CODELINK_TEST_SERIAL','HA20KTKJ')
-port=next((port for port in ('5037','5038') if subprocess.run([exe,'-P',port,'-s',serial,'get-state'],capture_output=True).stdout.strip()==b'device'),None)
+def server_running(port):
+    try:
+        with socket.create_connection(('127.0.0.1', int(port)), timeout=.2): return True
+    except OSError:
+        return False
+
+# Query existing servers first. Probing an unused port with adb itself starts
+# another server, which can claim the same USB device and interrupt a test.
+configured_port=os.environ.get('CODELINK_ADB_PORT')
+ports=[configured_port] if configured_port else [p for p in ('5037','5038') if server_running(p)]
+if not ports: ports=['5037']
+def device_ready(port):
+    try:
+        return subprocess.run([exe,'-P',port,'-s',serial,'get-state'],capture_output=True,timeout=10).stdout.strip()==b'device'
+    except subprocess.TimeoutExpired:
+        return False
+
+port=next((p for p in ports if device_ready(p)),None)
 if port is None:raise RuntimeError('The selected Android test device is not connected through ADB: '+serial)
 adb=[exe,'-P',port,'-s',serial]
 def call(*args):

@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-17",
+  "scope": "Windows desktop and connected PGFM10 Android 16 phone",
+  "passed": true,
+  "buildAndRegression": {
+    "windowsReleaseBuild": "passed",
+    "androidApkBuildSignatureJniAndPackaging": "passed",
+    "androidJvmBehaviorAndCompatibility": "passed",
+    "pairingCredentialsAndRevocation": "passed",
+    "remotePreferenceSurvivesInitializationFailure": "passed",
+    "explicitRemoteDisablePersists": "passed",
+    "phoneAndTabletTypePersistenceAndLegacyCompatibility": "passed",
+    "authenticatedRemoteMetadataContainsNoPairingCodeOrPrivateKey": "passed",
+    "englishCatalog": "476 messages checked"
+  },
+  "physicalPhone": {
+    "existingUsbPairingPreserved": true,
+    "remoteAddressLearnedOverAuthenticatedUsbWithoutRescan": true,
+    "coldStartWithUsbBusinessMappingRemovedUsesRemote": true,
+    "observedRemotePath": "relay",
+    "remoteEndpointDisableEnableAutomaticallyReconnects": true,
+    "manualUsbSelectionUsesUsbEvenWithRemoteAddressSaved": true,
+    "quickReconnectAfterUsbUsesRemote": true,
+    "explicitDisconnectSurvivesAppRelaunch": true,
+    "desktopHomeQuickReconnectEnablesRemoteAndWaitsForSelectedPhone": true,
+    "desktopWorkspaceTileReconnectDoesNotOpenTerminalMapping": true,
+    "desktopAndBrokerRestartRestoresRemoteAndPhoneConnection": true,
+    "desktopPublishesPhoneDeviceType": true,
+    "disconnectedDeviceShowsNotConnectedRatherThanOffline": true,
+    "finalState": "Connected over iroh Remote; desktop and installed phone use updated builds"
+  },
+  "limits": [
+    "No tablet was attached; tablet metadata persistence was verified in pairing regression tests. Existing tablets acquire their icon type on their next connection with the updated Android app.",
+    "Bluetooth and LAN choices remain available; physical Bluetooth and LAN reconnection were not exercised in this run.",
+    "Removing an ADB reverse listener does not necessarily close an already established USB stream; the no-mapping check used an app cold start.",
+    "Phone and computer used their current networks; this run did not repeat a separate mobile-data cross-network test."
+  ]
+}

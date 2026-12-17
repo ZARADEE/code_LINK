@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $stage = New-AndroidBuildStage ('jvm-tests with spaces ' + [char]0x4E2D + [char]0x6587)
 $source = Join-Path $androidJvmRoot 'android/app/src/main/java/com/codelink/app'
 $sources = @()
-foreach ($name in @('ReminderState', 'OutputCache', 'WorkspaceStats', 'SessionCatalog', 'UiMessages')) {
+foreach ($name in @('ReminderState', 'OutputCache', 'WorkspaceStats', 'SessionCatalog', 'UiMessages', 'ConnectionPolicy')) {
     $files = @(Get-ChildItem -LiteralPath $source | Where-Object { $_.BaseName -eq $name -and $_.Extension -in @('.kt', '.java') })
     if ($files.Count -ne 1) { throw "Expected exactly one implementation of $name" }
     $sources += $files[0].FullName
@@ -15,7 +15,7 @@ Invoke-AndroidJvmCompile -Sources $sources -Classes "$stage/classes" -Classpath 
 $cp = @("$stage/classes", $androidKotlinRuntime, $json)
 Push-Location $androidJvmRoot
 try {
-    foreach ($test in @('ReminderStateTest', 'OutputCacheTest', 'WorkspaceStatsTest', 'MigrationCompatibilityTest', 'SessionCatalogTest', 'JvmInteropTest', 'UiMessagesTest')) {
+    foreach ($test in @('ReminderStateTest', 'OutputCacheTest', 'WorkspaceStatsTest', 'MigrationCompatibilityTest', 'SessionCatalogTest', 'JvmInteropTest', 'UiMessagesTest', 'ConnectionPolicyTest')) {
         Invoke-AndroidJvmClass -Classpath $cp -MainClass "com.codelink.app.$test"
     }
 } finally { Pop-Location }

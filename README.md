@@ -62,6 +62,14 @@ Install both apps. Keep the PC online, awake and running Code Link.
 
 The initial invitation expires after 10 minutes and can be refreshed. Paired devices reconnect with stored credentials. Internet mode requires no USB debugging or cable. [Remote setup and design](docs/REMOTE.md)
 
+### Automatic and fixed connections · source update
+
+Windows prepares the enabled connection entrances when Code Link starts. On Android, **Connection methods → Automatic** tries **Remote → USB → LAN → Bluetooth**, skipping unavailable transports. Change the order or exclude a transport under **Settings → Automatic connection order**. Each attempt has a deadline; a failed attempt advances to the next option. A successful connection stays on its current transport until it disconnects.
+
+Choose **Remote**, **USB**, **LAN** or **Bluetooth** to fix the connection to that transport. Startup, quick reconnect and retries keep that choice until you change it. **Connection details** shows the policy, current transport and attempt results. Explicit Disconnect pauses automatic connection across app relaunches; tap Connect to resume.
+
+Existing USB or Bluetooth pairings learn public remote addressing data over an authenticated connection. Phone/tablet icons update when the device connects with the new Android build. The changes are available in source and local builds; the downloadable release remains 2.1.0. [Policy and verification](docs/REMOTE.md#automatic-connection-policy)
+
 ### Connect nearby
 
 | Transport | Setup | Typical use |
@@ -156,6 +164,7 @@ Device reports are welcome: include your model, transport and reproducible steps
 
 | Version | Main changes | Record |
 | --- | --- | --- |
+| Connection policy · 2026-12-17 · unreleased | Ordered automatic fallback, persistent fixed transports, remote startup recovery, connection state and phone/tablet icons | [Changelog](CHANGELOG.md) · [Phone acceptance](research/connection-policy-acceptance.json) |
 | Kotlin migration · 2026-12-16 · unreleased | Migrate all 15 Android application classes to Kotlin; verify in-place upgrade, JNI, Remote input, drafts and background recovery on Android 16; fix competing ADB test servers | [Migration and device checks](docs/android-kotlin-migration-status.zh-CN.md) |
 | 2.1 showcase · 2026-12-13 | Refresh desktop, phone and tablet captures; retain the overview, GIF and video presentation | [Showcase](docs/UI-SHOWCASE.md) |
 | 2.1.0 · 2026-12-13 | Windows and Android home/workspace redesign; device connection flows, tablet landscape, live status counts and stable startup sizing | [Changelog](CHANGELOG.md#210--2026-12-13) · [Physical-device checks](design/ui-review/README.md) |

@@ -43,7 +43,7 @@ public partial class MainWindow:Window
     private string adbPort="5038";
     private readonly HashSet<string> knownUsb=new();
     private readonly ObservableCollection<ExternalItem> externalItems=new();
-    private record Item(string Id,string Label)
+    private record Item(string Id,string Label,string IconKind="device")
     {
         public string Name=>Label.Split('\n')[0].TrimStart('●','○',' ');
         public string Detail=>Label.Contains('\n')?Label[(Label.IndexOf('\n')+1)..]:"";
@@ -137,7 +137,7 @@ public partial class MainWindow:Window
         var ds=devices.ToJsonString();
         if(ds!=deviceSignature)
         {
-            deviceSignature=ds;DeviceList.ItemsSource=devices.Select(d=>new Item(d!.S("id"),(d.B("online")?"● ":"○ ")+d.S("name")+"\n"+UiMessages.Server(d.S("transport")))).ToArray();
+            deviceSignature=ds;DeviceList.ItemsSource=devices.Select(d=>new Item(d!.S("id"),(d.B("online")?"● ":"○ ")+d.S("name")+"\n"+(d.B("online")?"已连接 · "+UiMessages.Server(d.S("transport")):"已配对 · 未连接"),DeviceIcon(d))).ToArray();
             DeviceList.SelectedItem=DeviceList.Items.Cast<Item>().FirstOrDefault(d=>d.Id==oldDevice)??DeviceList.Items.Cast<Item>().FirstOrDefault();UpdateRecentDevices();
         }
         HostStatus.Text="代理在线 · 蓝牙 "+UiMessages.Server(next.S("bluetooth"));

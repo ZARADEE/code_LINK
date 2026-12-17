@@ -133,6 +133,7 @@ class MainActivity : Activity(), LinkConnection.Listener {
         if (keepAwake) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (saved != null) {
             bluetoothScan = saved.getBoolean("bluetoothScan")
+            scanSelection = saved.getString("scanSelection", "Auto") ?: "Auto"
             selected = saved.getString("selected", "").orEmpty()
             detailOpen = saved.getBoolean("detailOpen")
             val prior: Bundle? = saved.getBundle("drafts")
@@ -177,16 +178,17 @@ class MainActivity : Activity(), LinkConnection.Listener {
             if (invite != null && !invite.isEmpty()) {
                 link.invite(invite)
                 val mode: String? = intent.getStringExtra("mode")
-                if (mode != null) link.mode = mode
+                if (mode != null) { link.mode = mode; link.selectPolicy(mode) }
                 link.save()
             }
             if (bt != null) {
                 link.btAddress = bt
                 link.mode = "Bluetooth"
+                link.selectPolicy("Bluetooth")
                 link.save()
             }
             if (invite != null || bt != null) {
-                if (link.mode == "Bluetooth" && bt == null) bluetoothDialog() else runtime.start()
+                if (link.policy.selection == "Bluetooth" && bt == null) bluetoothDialog() else runtime.start()
             }
         } catch (e: Exception) {
             toast(e.message)
@@ -204,6 +206,7 @@ class MainActivity : Activity(), LinkConnection.Listener {
     override fun onSaveInstanceState(saved: Bundle) {
         saveDraft()
         saved.putBoolean("bluetoothScan", bluetoothScan)
+        saved.putString("scanSelection", scanSelection)
         saved.putBundle("drafts", drafts)
         saved.putString("selected", selected)
         saved.putBoolean("detailOpen", detailOpen)
@@ -432,6 +435,7 @@ class MainActivity : Activity(), LinkConnection.Listener {
     private lateinit var pageHeading: TextView
     private lateinit var homeStatus: TextView
     private lateinit var homePeerStatus: TextView
+    private lateinit var homePeerMarker: TextView
     private lateinit var homeAlertTitle: TextView
     private lateinit var homeAlertDetail: TextView
     private lateinit var waitingStat: TextView
@@ -585,7 +589,7 @@ class MainActivity : Activity(), LinkConnection.Listener {
             showSurface("workspace")
             return
         }
-        if (link.mode == "Bluetooth" && link.btAddress.isEmpty()) bluetoothDialog()
+        if (link.policy.selection == "Bluetooth" && link.btAddress.isEmpty()) bluetoothDialog()
         else runtime.start()
     }
 
@@ -743,7 +747,8 @@ class MainActivity : Activity(), LinkConnection.Listener {
         homePeerStatus.setPadding(0, dp(5f), 0, 0)
         peerWords.addView(homePeerStatus)
         peer.addView(peerWords, LinearLayout.LayoutParams(0, -2, 1f))
-        peer.addView(text("○", 18, GREEN))
+        homePeerMarker = text("○", 18, GREEN)
+        peer.addView(homePeerMarker)
         connection.addView(
             peer,
             LinearLayout.LayoutParams(-1, dp((if (wideHome) 58 else 68).toFloat())),
@@ -826,12 +831,14 @@ class MainActivity : Activity(), LinkConnection.Listener {
         homeAlertTitle.setText(if (priority == null) "暂无任务" else displayName(priority))
         homeAlertDetail.setText(if (priority == null) "" else label(priority.optString("status")))
         homePeerName.setText(
-            if (link.pin.isEmpty()) "尚未配对电脑" else lastState?.optString("host", "已配对的电脑") ?: "已配对的电脑"
+            if (link.pin.isEmpty()) "尚未配对电脑" else lastState?.optString("host")
+                ?: getSharedPreferences("connection", 0).getString("hostName", "已配对的电脑")
         )
         homePeerStatus.setText(
             if (link.pin.isEmpty()) "扫描电脑配对码"
-            else if (connected) link.modeLabel() + " · 已连接" else "已保存配对 · " + link.modeLabel()
+            else if (connected) link.policyLabel() + " · " + link.modeLabel() else "已保存配对 · " + link.policyLabel()
         )
+        homePeerMarker.text = if (connected) "●" else "○"
         homeConnect.setText(
             if (link.pin.isEmpty()) "连接新电脑 →" else if (connected) "进入工作台 →" else "快速重连 →"
         )
@@ -874,7 +881,7 @@ class MainActivity : Activity(), LinkConnection.Listener {
 
     private fun renderAuxiliary() {
         var sig: String =
-            surface + connected + keepAwake + (lastState?.optString("host").orEmpty()) + link.mode
+            surface + connected + keepAwake + (lastState?.optString("host").orEmpty()) + link.mode + link.policy.save() + connectionStatus.text
         val all: JSONArray = visibleSessions()
         for (i in 0..<all.length()) {
             val s: JSONObject? = all.optJSONObject(i)
@@ -904,7 +911,7 @@ class MainActivity : Activity(), LinkConnection.Listener {
             val status: TextView =
                 text(
                     if (connected) "● 已连接 · " + link.modeLabel()
-                    else if (link.pin.isEmpty()) "尚未配对" else "○ 离线 · 已保存配对",
+                    else if (link.pin.isEmpty()) "尚未配对" else "○ " + connectionStatus.text,
                     11,
                     -0x8e7e9e,
                 )
@@ -916,7 +923,7 @@ class MainActivity : Activity(), LinkConnection.Listener {
             details.setPadding(0, dp(22f), 0, dp(18f))
             val values: Array<String?> =
                 arrayOf<String?>(
-                    link.modeLabel(),
+                    link.policyLabel(),
                     all.length().toString() + " 个终端",
                     if (controller) "可控制" else "只读",
                 )
@@ -948,7 +955,11 @@ class MainActivity : Activity(), LinkConnection.Listener {
             if (!connected) primaryButton(connect)
             actions.addView(connect)
             actions.addView(button("连接方式", { connectionDialog() }))
+            if (!connected && link.policy.selection != "Auto") actions.addView(button("改用自动选择", {
+                link.selectPolicy("Auto"); runtime.start()
+            }))
             card.addView(actions)
+            card.addView(button("连接详情", { connectionDetails() }))
             auxiliaryContent.addView(card)
             val pair: Button = button("连接新电脑", { connectionDialog() })
             primaryButton(pair)
@@ -1018,6 +1029,8 @@ class MainActivity : Activity(), LinkConnection.Listener {
             auxiliaryContent.addView(notifications)
             val connections: LinearLayout = surfaceCard()
             connections.addView(text("连接方式", 15, INK))
+            addSetting(connections, "连接策略", link.policyLabel(), { connectionDialog() })
+            addSetting(connections, "自动连接顺序", link.policy.order.joinToString(" → ") { link.transportLabel(it) }, { connectionOrder() })
             addSetting(connections, "远程连接", "自动选择直连或中继", { connectionDialog("Remote") })
             addSetting(connections, "USB", "通过数据线连接电脑", { connectionDialog("USB") })
             addSetting(connections, "蓝牙", "附近设备直连", { bluetoothDialog() })
@@ -2400,7 +2413,62 @@ class MainActivity : Activity(), LinkConnection.Listener {
             )
     }
 
-    private fun connectionDialog(initialMode: String = link.mode) {
+    private var scanSelection = "Auto"
+
+    private fun connectionDetails() {
+        val lines = arrayListOf(link.policyLabel(), connectionStatus.text.toString())
+        lines.addAll(link.attempts)
+        if (connected && link.mode == "Remote") {
+            val path = link.remoteStatus().optString("path")
+            lines.add(if (path == "direct") "远程直连" else if (path == "relay") "远程中继" else "远程连接")
+        }
+        AlertDialog.Builder(this).setTitle("连接详情").setMessage(lines.joinToString("\n"))
+            .setPositiveButton("完成", null).show()
+    }
+
+    private fun connectionOrder() {
+        val order = link.policy.order.toMutableList()
+        val disabled = link.policy.disabled.toMutableSet()
+        val panel = LinearLayout(this).apply { orientation = 1; setPadding(dp(18f), dp(8f), dp(18f), dp(8f)) }
+        fun render() {
+            panel.removeAllViews()
+            panel.addView(text("调整自动尝试顺序；取消勾选可跳过该通道。", 12, GREEN))
+            for (index in order.indices) {
+                val transport = order[index]
+                val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+                val enabled = CheckBox(this).apply {
+                    text = link.transportLabel(transport)
+                    isChecked = transport !in disabled
+                    contentDescription = "auto-enabled-" + transport
+                    setOnCheckedChangeListener { _, checked -> if (checked) disabled.remove(transport) else disabled.add(transport) }
+                }
+                row.addView(enabled, LinearLayout.LayoutParams(0, dp(48f), 1f))
+                val up = button("上移", {
+                    if (index > 0) { java.util.Collections.swap(order, index, index - 1); render() }
+                }).apply { isEnabled = index > 0; contentDescription = "auto-up-" + transport }
+                val down = button("下移", {
+                    if (index < order.lastIndex) { java.util.Collections.swap(order, index, index + 1); render() }
+                }).apply { isEnabled = index < order.lastIndex; contentDescription = "auto-down-" + transport }
+                row.addView(up); row.addView(down); panel.addView(row)
+            }
+        }
+        render()
+        val dialog = AlertDialog.Builder(this).setTitle("自动连接顺序").setView(scrollable(panel))
+            .setNegativeButton("取消", null).setPositiveButton("保存", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(-1).setOnClickListener {
+                if (disabled.size == ConnectionPolicy.DEFAULT_ORDER.size) { toast("请至少保留一种自动连接方式"); return@setOnClickListener }
+                link.policy.order = order.toList()
+                link.policy.disabled = disabled.toSet()
+                link.savePolicy()
+                surfaceSignature = ""; refreshSurface()
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun connectionDialog(initialMode: String = link.policy.selection) {
         if (connectionSetup != null) connectionSetup?.dismiss()
         val panel: LinearLayout = LinearLayout(this)
         panel.setOrientation(1)
@@ -2411,15 +2479,15 @@ class MainActivity : Activity(), LinkConnection.Listener {
         val mode: IntArray =
             kotlin.intArrayOf(
                 if (initialMode == "Bluetooth") 1
-                else if (initialMode == "Wi-Fi") 2 else if (initialMode == "Remote") 3 else 0
+                else if (initialMode == "Wi-Fi") 2 else if (initialMode == "Remote") 3 else if (initialMode == "Auto") 4 else 0
             )
         val tabs: LinearLayout = LinearLayout(this)
         tabs.setContentDescription("connection-transport")
         tabs.setPadding(dp(4f), dp(4f), dp(4f), dp(4f))
         tabs.setBackground(bg(-0x120f1b, 9))
-        val choices: Array<Button?> = arrayOfNulls<Button>(4)
-        val positions: IntArray = kotlin.intArrayOf(3, 0, 1, 2)
-        val names: Array<String?> = arrayOf<String?>("远程", "USB", "蓝牙", "局域网")
+        val choices: Array<Button?> = arrayOfNulls<Button>(5)
+        val positions: IntArray = kotlin.intArrayOf(4, 3, 0, 2, 1)
+        val names: Array<String?> = arrayOf<String?>("自动", "远程", "USB", "局域网", "蓝牙")
         val hint: TextView = text("", 13, -0xac9dba)
         hint.setContentDescription("connection-mode-hint")
         hint.setPadding(dp(15f), dp(14f), dp(15f), dp(14f))
@@ -2429,6 +2497,7 @@ class MainActivity : Activity(), LinkConnection.Listener {
                 "扫描电脑配对码",
                 {
                     bluetoothScan = mode[0] == 1
+                    scanSelection = when (mode[0]) { 4 -> "Auto"; 3 -> "Remote"; 2 -> "Wi-Fi"; 1 -> "Bluetooth"; else -> "USB" }
                     scanConnection()
                 },
             )
@@ -2454,7 +2523,8 @@ class MainActivity : Activity(), LinkConnection.Listener {
         val updateMode: Runnable = Runnable {
             val position: Int = mode[0]
             hint.setText(
-                if (position == 3) "扫描远程配对码，或粘贴电脑发来的邀请链接。"
+                if (position == 4) "按自动连接顺序尝试可用通道，连接成功后保持当前通道。"
+                else if (position == 3) "扫描远程配对码，或粘贴电脑发来的邀请链接。"
                 else if (position == 1) "选择已配对的蓝牙电脑；首次连接需导入电脑配对信息。"
                 else if (position == 0) "用数据线连接电脑并允许 USB 调试，导入配对信息后连接。"
                 else "手机与电脑连接同一网络，扫描配对码或粘贴邀请链接。"
@@ -2489,6 +2559,7 @@ class MainActivity : Activity(), LinkConnection.Listener {
         val hp: LinearLayout.LayoutParams = LinearLayout.LayoutParams(-1, -2)
         hp.setMargins(0, dp(12f), 0, dp(12f))
         panel.addView(hint, hp)
+        panel.addView(button("自动连接顺序", { connectionOrder() }))
         panel.addView(scan, LinearLayout.LayoutParams(-1, dp(110f)))
         panel.addView(pairedBluetooth, LinearLayout.LayoutParams(-1, dp(44f)))
         updateMode.run()
@@ -2579,17 +2650,15 @@ class MainActivity : Activity(), LinkConnection.Listener {
                         invite.setError("请先导入电脑的远程邀请链接")
                         return@setOnClickListener
                     }
-                    if (!imported || choice == 1)
-                        link.mode =
-                            if (choice == 1) "Bluetooth"
-                            else if (choice == 2) "Wi-Fi" else if (choice == 3) "Remote" else "USB"
+                    val selection = when (choice) { 4 -> "Auto"; 1 -> "Bluetooth"; 2 -> "Wi-Fi"; 3 -> "Remote"; else -> "USB" }
                     if (link.pin.isEmpty()) {
                         invite.setError("请先扫描或粘贴电脑的配对信息。")
                         return@setOnClickListener
                     }
                     link.save()
+                    link.selectPolicy(selection)
                     dialog.dismiss()
-                    if (link.mode == "Bluetooth") bluetoothDialog() else runtime.start()
+                    if (selection == "Bluetooth" && link.btAddress.isEmpty()) bluetoothDialog() else runtime.start()
                 } catch (e: Exception) {
                     invite.setError(e.message)
                 }
@@ -2694,6 +2763,7 @@ class MainActivity : Activity(), LinkConnection.Listener {
                     DialogInterface.OnClickListener { d: DialogInterface?, w: Int ->
                         link.btAddress = devices.get(w).getAddress()
                         link.mode = "Bluetooth"
+                        link.selectPolicy("Bluetooth")
                         link.save()
                         runtime.start()
                     },
@@ -2752,8 +2822,9 @@ class MainActivity : Activity(), LinkConnection.Listener {
             try {
                 link.invite(data.getStringExtra("invite").orEmpty())
                 if (bluetoothScan) link.mode = "Bluetooth"
+                link.selectPolicy(if (bluetoothScan) "Bluetooth" else scanSelection)
                 link.save()
-                if (link.mode == "Bluetooth") bluetoothDialog() else runtime.start()
+                if (link.policy.selection == "Bluetooth") bluetoothDialog() else runtime.start()
             } catch (e: Exception) {
                 toast(e.message)
             }

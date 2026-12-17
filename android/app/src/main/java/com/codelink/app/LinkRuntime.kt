@@ -115,6 +115,8 @@ class LinkRuntime private constructor(private val context: Context) : LinkConnec
                     JSONObject()
                         .put("online", online)
                         .put("started", started)
+                        .put("status", statusText)
+                        .put("remoteAddressSaved", link.remotePeer.isNotEmpty())
                         .put("visibleActivities", listeners.size)
                         .put("selected", state?.optString("selected") ?: "")
                         .put("cachedOutputLength", output.text().length)
@@ -129,6 +131,9 @@ class LinkRuntime private constructor(private val context: Context) : LinkConnec
                         .put("batchNoticeKey", reminders.batchNoticeKey())
                         .put("terminals", items)
                         .put("transport", link.mode)
+                        .put("activeTransport", link.activeTransport())
+                        .put("policy", JSONObject(link.policy.save()))
+                        .put("attempts", JSONArray(link.attempts))
                         .put("remote", link.remoteStatus())
                         .toString()
             } catch (_: Exception) {} finally {

@@ -2,6 +2,11 @@ package com.codelink.app
 
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.content.BroadcastReceiver
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.SystemClock
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -24,7 +29,6 @@ import java.security.cert.X509Certificate
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Executors
-import java.util.concurrent.ThreadLocalRandom
 import java.util.concurrent.TimeUnit
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -44,6 +48,22 @@ class LinkConnection(private val context: Context, private val listener: Listene
     }
 
     private val prefs = context.getSharedPreferences("connection", 0)
+    @JvmField val policy = ConnectionPolicy(prefs.getString("policy", "").orEmpty())
+    @JvmField val attempts = java.util.concurrent.CopyOnWriteArrayList<String>()
+    @Volatile private var attemptId = 0L
+    @Volatile private var activeMode = ""
+    @Volatile private var firstState = false
+    @Volatile private var attemptExpired = false
+    private val retrySignal = Object()
+    private var callbackRegistered = false
+    private var usbRegistered = false
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) { wakeRetry() }
+        override fun onLost(network: Network) { wakeRetry() }
+    }
+    private val usbReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) { wakeRetry() }
+    }
     private val watchdog =
         Executors.newSingleThreadScheduledExecutor { task ->
             Thread(task, "CodeLink-watchdog").apply { isDaemon = true }
@@ -53,10 +73,12 @@ class LinkConnection(private val context: Context, private val listener: Listene
     @Volatile private var generation = 0
     @Volatile private var connection: Closeable? = null
     @Volatile private var output: DataOutputStream? = null
+    @Volatile private var worker: Thread? = null
     private val lock = Any()
 
     @JvmField var mode = "USB"
     @JvmField var host = "127.0.0.1"
+    @JvmField var lanHost = prefs.getString("lanHost", "").orEmpty()
     @JvmField var pin = ""
     @JvmField var code = ""
     @JvmField var btAddress = ""
@@ -73,6 +95,7 @@ class LinkConnection(private val context: Context, private val listener: Listene
 
     private fun load() {
         host = prefs.getString("host", "127.0.0.1") ?: "127.0.0.1"
+        if (lanHost.isEmpty() && host != "127.0.0.1") lanHost = host
         port = prefs.getInt("port", 47631)
         pin = prefs.getString("pin", "").orEmpty()
         code = prefs.getString("code", "").orEmpty()
@@ -84,17 +107,29 @@ class LinkConnection(private val context: Context, private val listener: Listene
     }
 
     fun modeLabel(): String =
-        when (mode) {
+        transportLabel(mode)
+
+    fun transportLabel(value: String): String =
+        when (value) {
+            "Auto" -> "自动选择"
             "Bluetooth" -> "蓝牙"
             "Remote" -> "远程"
-            else -> mode
+            "Wi-Fi" -> "局域网"
+            else -> value
         }
+
+    fun policyLabel(): String = if (policy.selection == ConnectionPolicy.AUTO) "自动选择" else "固定" + transportLabel(policy.selection)
+
+    fun savePolicy() { prefs.edit().putString("policy", policy.save()).apply() }
+
+    fun selectPolicy(value: String) { policy.selection = value; savePolicy() }
 
     fun save() {
         if (mode == "\u84dd\u7259") mode = "Bluetooth"
         prefs
             .edit()
             .putString("host", host)
+            .putString("lanHost", lanHost)
             .putInt("port", port)
             .putString("pin", pin)
             .putString("code", code)
@@ -154,12 +189,14 @@ class LinkConnection(private val context: Context, private val listener: Listene
         if (newPin != pin) {
             prefs.edit().remove("key").apply()
             btAddress = ""
+            lanHost = ""
             if (newMode != "Remote") {
                 nextPeer = ""
                 nextRelays = "[]"
             }
         }
         host = newHost
+        if (newMode == "Wi-Fi") lanHost = newHost
         port = newPort
         pin = newPin
         code = newCode
@@ -170,6 +207,7 @@ class LinkConnection(private val context: Context, private val listener: Listene
                 UUID.randomUUID().toString().replace("-", "")
             }
         mode = newMode
+        selectPolicy(newMode)
         save()
     }
 
@@ -178,13 +216,20 @@ class LinkConnection(private val context: Context, private val listener: Listene
         stop()
         enabled = true
         val current = generation
-        Thread({ loop(current) }, "CodeLink-connection").start()
+        registerAvailability()
+        worker = Thread({ loop(current) }, "CodeLink-connection").also { it.start() }
     }
 
     @Synchronized
     fun stop() {
         enabled = false
         generation++
+        attemptId++
+        activeMode = ""
+        unregisterAvailability()
+        wakeRetry()
+        worker?.interrupt()
+        worker = null
         val old = connection
         connection = null
         output = null
@@ -196,11 +241,56 @@ class LinkConnection(private val context: Context, private val listener: Listene
     @Synchronized
     @Throws(IOException::class)
     private fun own(current: Int, socket: Closeable) {
-        if (current != generation || !enabled) {
+        if (current != generation || !enabled || attemptExpired) {
             socket.close()
             throw IOException("连接已切换")
         }
         connection = socket
+    }
+
+    private fun wakeRetry() { synchronized(retrySignal) { retrySignal.notifyAll() } }
+
+    private fun registerAvailability() {
+        try {
+            (context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).registerDefaultNetworkCallback(networkCallback)
+            callbackRegistered = true
+        } catch (_: Exception) {}
+        try {
+            val filter = IntentFilter("android.hardware.usb.action.USB_STATE")
+            if (android.os.Build.VERSION.SDK_INT >= 33) context.registerReceiver(usbReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            else context.registerReceiver(usbReceiver, filter)
+            usbRegistered = true
+        } catch (_: Exception) {}
+    }
+
+    private fun unregisterAvailability() {
+        if (callbackRegistered) try {
+            (context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(networkCallback)
+        } catch (_: Exception) {} finally { callbackRegistered = false }
+        if (usbRegistered) try { context.unregisterReceiver(usbReceiver) } catch (_: Exception) {} finally { usbRegistered = false }
+    }
+
+    private fun unavailable(transport: String): String? {
+        if (pin.length != 64) return "请先扫描电脑的配对二维码"
+        val network = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        return when (transport) {
+            "Remote" -> if (remotePeer.isEmpty()) "未保存远程资料" else if (network.activeNetwork == null) "网络不可用" else null
+            "USB" -> {
+                val usb = context.registerReceiver(null, IntentFilter("android.hardware.usb.action.USB_STATE"))
+                if (usb?.getBooleanExtra("connected", false) != true) "USB 未接入" else null
+            }
+            "Wi-Fi" -> if (lanHost.isEmpty()) "未保存局域网地址" else if (network.activeNetwork == null) "网络不可用" else null
+            "Bluetooth" -> try {
+                val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+                when {
+                    adapter == null || !adapter.isEnabled -> "蓝牙未开启"
+                    btAddress.isEmpty() -> "未保存蓝牙设备"
+                    adapter.bondedDevices.none { it.address == btAddress } -> "蓝牙设备尚未系统配对"
+                    else -> null
+                }
+            } catch (_: SecurityException) { "蓝牙权限未开启" }
+            else -> "不支持此连接方式，请更新 Code Link。"
+        }
     }
 
     @Synchronized
@@ -212,10 +302,53 @@ class LinkConnection(private val context: Context, private val listener: Listene
 
     private fun loop(current: Int) {
         var retry = 0
+        var pending = emptyList<String>()
+        var position = 0
         while (enabled && current == generation) {
+            if (position >= pending.size) {
+                if (pending.isNotEmpty() || retry > 0) {
+                    listener.status(policyLabel() + " · 等待可用连接", false)
+                    synchronized(retrySignal) {
+                        if (enabled && current == generation) try {
+                            retrySignal.wait(ConnectionPolicy.retryDelay(retry++))
+                        } catch (_: InterruptedException) {}
+                    }
+                }
+                if (!enabled || current != generation) return
+                pending = policy.candidates()
+                position = 0
+                attempts.clear()
+                if (pending.isEmpty()) { retry++; continue }
+            }
+            val selectedMode = pending[position++]
+            val reason = unavailable(selectedMode)
+            if (reason != null) {
+                attempts.add(transportLabel(selectedMode) + " · " + reason)
+                listener.status(policyLabel() + " · " + reason, false)
+                continue
+            }
+            val token: Long
+            synchronized(this) {
+                if (!enabled || current != generation) return
+                mode = selectedMode
+                attemptExpired = false
+                firstState = false
+                token = ++attemptId
+            }
             var owned: Closeable? = null
+            var authenticated = false
+            val deadline = watchdog.schedule({
+                var expired: Closeable? = null
+                synchronized(this) {
+                    if (enabled && current == generation && token == attemptId && !firstState) {
+                        attemptExpired = true
+                        expired = connection
+                    }
+                }
+                try { expired?.close() } catch (_: Exception) {}
+            }, ConnectionPolicy.attemptTimeout(selectedMode), TimeUnit.MILLISECONDS)
             try {
-                listener.status((if (retry == 0) "正在连接 " else "正在重连 ") + modeLabel() + "…", false)
+                listener.status(policyLabel() + " · 正在尝试 " + modeLabel(), false)
                 val input: InputStream
                 if (mode == "Bluetooth") {
                     val manager =
@@ -239,9 +372,11 @@ class LinkConnection(private val context: Context, private val listener: Listene
                     if (pin.length != 64) throw IOException("请先扫描电脑的配对二维码")
                     val ssl = pinnedTls(pin.lowercase(Locale.ROOT))
                     var remote: RemoteConnection? = null
-                    var address = host
+                    var address = if (mode == "Wi-Fi") lanHost else "127.0.0.1"
                     var destination = port
                     val raw = Socket()
+                    owned = raw
+                    own(current, raw)
                     if (mode == "Remote") {
                         if (remotePeer.isEmpty()) throw IOException("请先扫描电脑的配对二维码")
                         remote =
@@ -297,6 +432,8 @@ class LinkConnection(private val context: Context, private val listener: Listene
                             .put("type", "hello")
                             .put("deviceId", deviceId)
                             .put("name", android.os.Build.MODEL)
+                            .put("deviceType", deviceType())
+                            .put("connectionSelection", policy.selection)
                             .put("key", readKey())
                             .put("code", code)
                             .put("pairingAttempt", pairingAttempt)
@@ -312,13 +449,12 @@ class LinkConnection(private val context: Context, private val listener: Listene
                         val message = JSONObject(String(bytes, Charsets.UTF_8))
                         when (message.optString("type")) {
                             "welcome" -> {
+                                authenticated = true
                                 val key = message.optString("key")
                                 if (key.isNotEmpty()) storeKey(key)
-                                retry = 0
-                                listener.status(
-                                    modeLabel() + " 已连接 · " + message.optString("host"),
-                                    true,
-                                )
+                                acceptRemote(message.optJSONObject("remote"))
+                                prefs.edit().putString("hostName", message.optString("host")).apply()
+                                pairingAttempt = ""
                             }
                             "error" -> {
                                 val error = message.optString("error")
@@ -328,8 +464,24 @@ class LinkConnection(private val context: Context, private val listener: Listene
                                         error.contains("Device authorization expired")
                                 ) {
                                     prefs.edit().remove("key").apply()
+                                    enabled = false
+                                    listener.status("授权已失效，请重新配对电脑", false)
                                 }
                                 throw IOException(UiMessages.server(error))
+                            }
+                            "state" -> {
+                                if (!authenticated) throw IOException("缺少设备握手")
+                                acceptRemote(message.optJSONObject("remote"))
+                                if (!firstState) synchronized(this) {
+                                    if (current == generation && !attemptExpired) {
+                                        firstState = true
+                                        activeMode = selectedMode
+                                        retry = 0
+                                        deadline.cancel(false)
+                                        attempts.add(modeLabel() + " · 已连接")
+                                        listener.status(policyLabel() + " · 已通过 " + modeLabel() + " 连接", true)
+                                    }
+                                }
                             }
                         }
                         listener.message(message)
@@ -339,6 +491,11 @@ class LinkConnection(private val context: Context, private val listener: Listene
                 }
             } catch (error: Exception) {
                 if (enabled && current == generation) {
+                    val fatal = generateSequence<Throwable>(error) { it.cause }.any { it is CertificateException }
+                    if (fatal) {
+                        enabled = false
+                        listener.status("电脑证书不匹配，请重新配对", false)
+                    }
                     Log.w(
                         "CodeLinkLink",
                         mode +
@@ -347,11 +504,16 @@ class LinkConnection(private val context: Context, private val listener: Listene
                             ": " +
                             friendly(error),
                     )
-                    listener.status("连接中断 · " + friendly(error), false)
+                    val detail = if (attemptExpired) "连接超时，请检查电脑和网络" else friendly(error)
+                    attempts.add(modeLabel() + " · " + detail)
+                    if (!fatal) listener.status(policyLabel() + " · " + detail, false)
                 }
             } finally {
+                deadline.cancel(false)
                 synchronized(this) {
                     if (current == generation) {
+                        attemptId++
+                        activeMode = ""
                         connection = null
                         output = null
                     }
@@ -361,12 +523,9 @@ class LinkConnection(private val context: Context, private val listener: Listene
                 } catch (_: Exception) {}
             }
             if (!enabled || current != generation) break
-            retry++
-            try {
-                val delay = minOf(30000L, 1000L shl minOf(retry - 1, 5))
-                Thread.sleep(delay + ThreadLocalRandom.current().nextLong(maxOf(1L, delay / 5)))
-            } catch (_: InterruptedException) {}
+            if (firstState) { pending = emptyList(); position = 0; retry = 0 }
         }
+        synchronized(this) { if (current == generation) unregisterAvailability() }
     }
 
     private fun pinnedTls(expected: String): SSLContext {
@@ -490,12 +649,41 @@ class LinkConnection(private val context: Context, private val listener: Listene
     }
 
     fun remoteStatus(): JSONObject = (connection as? RemoteConnection)?.snapshot() ?: JSONObject()
+    fun activeTransport(): String = activeMode
+
+    fun canUseRemote(): Boolean =
+        remotePeer.matches(Regex("[0-9a-f]{64}")) && pin.length == 64 && readKey().isNotEmpty()
+
+    private fun acceptRemote(value: JSONObject?) {
+        if (value == null || value.optInt("remoteProtocol") != 1) return
+        val endpoint = value.optString("endpoint")
+        val relays = value.optJSONArray("relays") ?: return
+        if (!endpoint.matches(Regex("[0-9a-f]{64}")) || relays.length() > 4) return
+        try {
+            for (index in 0 until relays.length()) {
+                val uri = URI(relays.getString(index))
+                if (uri.scheme != "https" || uri.host == null || uri.userInfo != null) return
+            }
+            if (remotePeer != endpoint || remoteRelays != relays.toString()) {
+                remotePeer = endpoint
+                remoteRelays = relays.toString()
+                save()
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun deviceType(): String {
+        val config = context.resources.configuration
+        return if (config.smallestScreenWidthDp >= 600) "tablet" else "phone"
+    }
 
     private fun friendly(error: Exception): String {
+        if (error is java.io.EOFException) return "电脑连接已中断"
+        if (error is java.net.SocketTimeoutException) return "连接超时，请检查电脑和网络"
         val message = error.message ?: error.javaClass.simpleName
-        return if (
+        return if (mode == "Bluetooth" && (
             message.contains("Software caused connection abort") || message.contains("Broken pipe")
-        )
+        ))
             "蓝牙链路已中断，正在重连"
         else message
     }

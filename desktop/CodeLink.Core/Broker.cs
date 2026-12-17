@@ -25,6 +25,7 @@ public sealed class Broker : IDisposable
     private string remoteError="";
     private string remoteCode="";
     private readonly object remoteGate=new();
+    private DateTime remoteAttempt;
     private long version;
     private CommandCandidate[] commandWindows=[];
     private readonly ConcurrentDictionary<string,WindowActivity> windowActivities=new();
@@ -51,6 +52,7 @@ public sealed class Broker : IDisposable
         listener=new TcpListener(IPAddress.IPv6Any,Storage.Config.Port);
         listener.Server.DualMode=true;listener.Start();
         if(Storage.Config.RemoteEnabled)SetRemote(true);
+        _=Task.Run(RemoteLoop);
         _=Task.Run(PipeLoop);
         if(OperatingSystem.IsMacOS())_=Task.Run(UnixLoop);
         _=Task.Run(BluetoothLoop);
@@ -139,6 +141,9 @@ public sealed class Broker : IDisposable
                             known.Key=issuedKey;known.Revoked=false;Storage.Save();
                         }
                         known.Name=peer.Name;
+                        if(hello.S("deviceType") is "phone" or "tablet")known.DeviceType=hello.S("deviceType");
+                        if(hello.S("connectionSelection") is "Auto" or "Remote" or "USB" or "Wi-Fi" or "Bluetooth")known.ConnectionSelection=hello.S("connectionSelection");
+                        Storage.Save();
                     }
                     else
                     {
@@ -151,7 +156,7 @@ public sealed class Broker : IDisposable
                             lastFailure[peer.Id]=DateTime.UtcNow;throw new IOException("配对码错误或已过期");
                         }
                         issuedKey=Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
-                        Storage.Config.Devices.Add(new(){Id=peer.Id,Name=peer.Name,Key=issuedKey});Storage.Save();
+                        Storage.Config.Devices.Add(new(){Id=peer.Id,Name=peer.Name,Key=issuedKey,DeviceType=hello.S("deviceType") is "phone" or "tablet"?hello.S("deviceType"):"unknown",ConnectionSelection=hello.S("connectionSelection") is "Remote" or "USB" or "Wi-Fi" or "Bluetooth"?hello.S("connectionSelection"):"Auto"});Storage.Save();
                     }
                 }
                 // One live connection per mobile identity prevents duplicate input after switching transport.
@@ -159,7 +164,7 @@ public sealed class Broker : IDisposable
             }
             peers[connectionId]=peer;Changed();
             if(!admin)Storage.Audit(new{at=DateTimeOffset.UtcNow,eventType="connected",connectionId,device=peer.Id,transport});
-            await Wire.Write(stream,new{type="welcome",protocol=1,key=issuedKey,host=Environment.MachineName,fingerprint=Storage.Fingerprint},peer.WriteLock,alive.Token);
+            await Wire.Write(stream,new{type="welcome",protocol=1,key=issuedKey,host=Environment.MachineName,fingerprint=Storage.Fingerprint,remote=admin?null:RemoteDescriptor()},peer.WriteLock,alive.Token);
             var push=Task.Run(async()=>
             {
                 long sent=-1,lastGeneration=-1;string lastWatch="",lastOutput="";var heartbeat=DateTime.UtcNow;
@@ -180,11 +185,11 @@ public sealed class Broker : IDisposable
                         if(reset&&delta.Length>limit)delta=delta[^limit..];
                         else if(delta.Length>limit)delta=delta[..limit];
                         var consumed=reset?full: lastOutput+delta;
-                        await Wire.Write(stream,new{type="state",version=now,host=Environment.MachineName,bluetooth=BluetoothStatus,lan=Storage.Config.LanEnabled,remote=admin?RemoteSnapshot():null,
+                        await Wire.Write(stream,new{type="state",version=now,host=Environment.MachineName,bluetooth=BluetoothStatus,lan=Storage.Config.LanEnabled,remote=admin?RemoteSnapshot():RemoteDescriptor(),
                             sessions=available.Select(s=>s.Snapshot(false)).ToArray(),selected=peer.Watch,output=delta,reset,viewport=selected?.Kind=="observer"?selected.ViewportOutput:null,
                             commands=commandWindows.Select(w=>{var activity=windowActivities.GetOrAdd(w.Id,_=>new());lock(activity)return new{key=w.Id,name=w.WindowTitle,processId=w.ProcessId,windowHandle=w.WindowHandle,kind="observer",status=activity.Status,activityCycle=activity.Cycle,sessionId=Sessions.Values.FirstOrDefault(s=>s.Kind=="observer"&&s.ObservedWindowHandle==w.WindowHandle&&s.ObservedProcessId==w.ProcessId)?.Id??""};})
                               .Concat(Sessions.Values.Where(s=>s.Kind!="observer"&&s.Status!="disconnected"&&s.Status!="exited").Select(s=>new{key=s.Id,name=s.Name,processId=0,windowHandle=0L,kind=s.Kind,status=s.Status,activityCycle=0L,sessionId=s.Id})).ToArray(),
-                            devices=admin?Storage.Config.Devices.Where(d=>!d.Revoked).Select(d=>new{d.Id,d.Name,online=peers.Values.Any(p=>p.Id==d.Id),transport=peers.Values.FirstOrDefault(p=>p.Id==d.Id)?.Transport??"离线",pairingAttempt=peers.Values.FirstOrDefault(p=>p.Id==d.Id)?.PairingAttempt??""}).ToArray():null,
+                            devices=admin?Storage.Config.Devices.Where(d=>!d.Revoked).Select(d=>new{d.Id,d.Name,d.DeviceType,d.ConnectionSelection,online=peers.Values.Any(p=>p.Id==d.Id),transport=peers.Values.FirstOrDefault(p=>p.Id==d.Id)?.Transport??"",pairingAttempt=peers.Values.FirstOrDefault(p=>p.Id==d.Id)?.PairingAttempt??""}).ToArray():null,
                             mobileInputs=admin?Sessions.Values.SelectMany(s=>s.PendingInputs()).ToArray():null,
                             pairing=admin?new{code=pairCode,remoteCode,expires=pairExpires,fingerprint=Storage.Fingerprint,port=Storage.Config.Port}:null},peer.WriteLock,alive.Token);
                         lastOutput=consumed;lastWatch=peer.Watch;lastGeneration=generation;sent=consumed==full?now:-1;heartbeat=DateTime.UtcNow;
@@ -510,19 +515,51 @@ public sealed class Broker : IDisposable
         lock(remoteGate)
         {
             remoteError="";
+            Storage.Config.RemoteEnabled=enabled;
+            Storage.Config.RemotePreferenceVersion=1;
             if(!enabled)
             {
                 remote?.Dispose();remote=null;
                 foreach(var peer in peers.Values.Where(p=>p.Transport=="Remote"))peer.Dispose();
                 RotateCode();
             }
-            else if(remote is null)
-            {
-                try{remote=new RemoteTransport(Storage,(client,cancel)=>HandleTcp(client,true,cancel));}
-                catch(Exception error) when(error is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException or IOException or PlatformNotSupportedException or SocketException){remoteError=error.Message;}
-            }
-            Storage.Config.RemoteEnabled=enabled&&remote is not null;Storage.Save();Changed();
+            else EnsureRemote(true);
+            Storage.Save();Changed();
         }
     }
-    public void Dispose(){stop.Cancel();remote?.Dispose();listener?.Stop();unixListener?.Dispose();bluetooth?.Dispose();foreach(var p in peers.Values)p.Dispose();foreach(var s in Sessions.Values)s.Terminal?.Dispose();engine.Dispose();}
+    // Only public addressing data is sent over an authenticated mobile connection.
+    private JsonNode RemoteDescriptor()
+    {
+        var value=RemoteSnapshot();
+        return J.Node(new{enabled=value.B("enabled"),remoteProtocol=1,endpoint=value.S("endpoint"),relays=value["relays"]?.DeepClone()??new JsonArray(),state=value.S("state"),relayOnline=value.B("relayOnline"),error=value.S("error")});
+    }
+    private void EnsureRemote(bool immediate=false)
+    {
+        lock(remoteGate)
+        {
+            if(stop.IsCancellationRequested||!Storage.Config.RemoteEnabled)return;
+            if(remote is not null&&remote.Snapshot().S("state") is not ("error" or "stopped"))return;
+            if(!immediate&&DateTime.UtcNow-remoteAttempt<TimeSpan.FromSeconds(30))return;
+            remoteAttempt=DateTime.UtcNow;remote?.Dispose();remote=null;remoteError="";
+            try{remote=new RemoteTransport(Storage,(client,cancel)=>HandleTcp(client,true,cancel));}
+            catch(Exception error) when(error is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException or IOException or PlatformNotSupportedException or SocketException){remoteError=error.Message;}
+            Changed();
+        }
+    }
+    private async Task RemoteLoop()
+    {
+        string previous="";
+        try
+        {
+            while(!stop.IsCancellationRequested)
+            {
+                EnsureRemote();
+                var signature=RemoteDescriptor().ToJsonString();
+                if(signature!=previous){previous=signature;Changed();}
+                await Task.Delay(2000,stop.Token);
+            }
+        }
+        catch(OperationCanceledException){}
+    }
+    public void Dispose(){stop.Cancel();lock(remoteGate){remote?.Dispose();remote=null;}listener?.Stop();unixListener?.Dispose();bluetooth?.Dispose();foreach(var p in peers.Values)p.Dispose();foreach(var s in Sessions.Values)s.Terminal?.Dispose();engine.Dispose();}
 }

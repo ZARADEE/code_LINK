@@ -21,6 +21,17 @@ public partial class MainWindow
     private DispatcherTimer? artTimer;
     private string sessionFilter="all";
     private string sessionViewSignature="";
+    private bool quickConnecting;
+    private static string DeviceIcon(JsonNode? device)=>device.S("deviceType") switch{"phone"=>"phone","tablet"=>"tablet",_=>"device"};
+    private static string DevicePolicy(JsonNode? device)=>device.S("connectionSelection","Auto") switch{"USB"=>"固定 USB","Remote"=>"固定远程","Wi-Fi"=>"固定局域网","Bluetooth"=>"固定蓝牙",_=>"自动选择"};
+    private string RemoteSummary()
+    {
+        var remote=state?["remote"];
+        if(!remote.B("enabled"))return "远程连接已关闭";
+        if(remote.S("error").Length>0)return "远程连接异常 · "+UiMessages.Server(remote.S("error"));
+        if(remote.B("relayOnline"))return "远程入口已就绪";
+        return "正在准备远程连接";
+    }
     private readonly Dictionary<string,string> desktopGroups=new();
     private string GroupPath=>Path.Combine(Environment.GetEnvironmentVariable("CODELINK_DATA_DIR")??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Code Link"),"desktop-groups.json");
     private static Brush Paint(string color)=>(Brush)new BrushConverter().ConvertFromString(color)!;
@@ -64,23 +75,38 @@ public partial class MainWindow
         if(RecentDevices.SelectedItem is not Item item){QuickConnectButton.Content="添加设备  →";return;}
         var d=state?["devices"]?.AsArray().FirstOrDefault(d=>d.S("id")==item.Id);
         QuickConnectButton.Content=d.B("online")?"进入工作台  →":"快速重连  →";
-        HomeConnectionStatus.Text=d.B("online")?"已连接 · "+UiMessages.Server(d.S("transport")):"已保存配对 · 打开手机 Code Link 即可自动重连";
+        if(!quickConnecting)HomeConnectionStatus.Text=d.B("online")?"已连接 · "+UiMessages.Server(d.S("transport")):RemoteSummary()+" · 等待设备连接";
     }
     private async void QuickConnect(object sender,RoutedEventArgs e)
     {
         if(RecentDevices.SelectedItem is not Item device){PairDevice(sender,e);return;}
+        if(quickConnecting)return;
         DeviceList.SelectedItem=DeviceList.Items.Cast<Item>().FirstOrDefault(d=>d.Id==device.Id);
         var online=state?["devices"]?.AsArray().Any(d=>d.S("id")==device.Id&&d.B("online"))==true;
         if(!online)
         {
-            QuickConnectButton.IsEnabled=false;HomeConnectionStatus.Text="正在检查 USB 与已保存连接…";
-            try{await RefreshUsbMappings();await Adb("-d","shell","am","start","-n","com.codelink.app/.MainActivity");}catch(IOException){}catch(TimeoutException){}
-            finally{QuickConnectButton.IsEnabled=true;}
-            HomeConnectionStatus.Text="请在已配对手机打开 Code Link；如需更换连接方式，使用“添加新设备”。";
+            var saved=state?["devices"]?.AsArray().FirstOrDefault(d=>d.S("id")==device.Id);
+            var selection=saved.S("connectionSelection","Auto");
+            quickConnecting=true;QuickConnectButton.IsEnabled=false;HomeConnectionStatus.Text="正在准备连接…";
+            try
+            {
+                if(selection is "Auto" or "Remote")await client.Action("remoteAccess",new{enabled=true});
+                if(selection is "Auto" or "USB")await RefreshUsbMappings();
+                for(var i=0;i<70;i++)
+                {
+                    online=state?["devices"]?.AsArray().Any(d=>d.S("id")==device.Id&&d.B("online"))==true;
+                    if(online)break;
+                    HomeConnectionStatus.Text=DevicePolicy(saved)+" · 等待 "+device.Name+" 连接";
+                    await Task.Delay(500);
+                }
+                if(!online)Footer.Text=DevicePolicy(saved)+" · 请在该设备打开 Code Link，查看连接详情。";
+            }
+            catch(Exception error){Footer.Text=HomeConnectionStatus.Text="重连失败 · "+UiMessages.Server(error.Message);}
+            finally{quickConnecting=false;QuickConnectButton.IsEnabled=true;UpdateQuickConnect();}
         }
-        ShowPage("workspace");
+        if(online)ShowPage("workspace");
     }
-    private async void RefreshDevices(object sender,RoutedEventArgs e){await RefreshUsbMappings();UpdateQuickConnect();}
+    private void RefreshDevices(object sender,RoutedEventArgs e){UpdateQuickConnect();RenderPresentation();}
     private void OpenHomeAlert(object sender,RoutedEventArgs e)
     {
         ShowPage("workspace");if(homeAlertSession.Length==0)return;selected=homeAlertSession;externalSelection=null;RenderOutput();UpdateMappingButton();_=Run(()=>client.Watch(selected));
@@ -92,7 +118,7 @@ public partial class MainWindow
         RefreshSessionPresentation();
         var pending=sessions.FirstOrDefault(s=>s.S("status") is "approval" or "input")??sessions.FirstOrDefault(s=>s.S("status") is "completed" or "failed")??sessions.FirstOrDefault();
         homeAlertSession=pending.S("id");HomeAlertTitle.Text=pending is null?"尚无待处理任务":pending.S("name");HomeAlertDetail.Text=pending is null?"":Status(pending.S("status"));
-        RemoteSetting.IsChecked=state["remote"].B("enabled");LanSetting.IsChecked=state.B("lan");RemoteSettingStatus.Text=state["remote"].B("relayOnline")?"远程入口已就绪":UiMessages.Server(state["remote"].S("error",state["remote"].B("enabled")?"正在连接远程入口":"已关闭"));TransportSettingStatus.Text="USB 自动检测 · 蓝牙 "+UiMessages.Server(state.S("bluetooth"));
+        RemoteSetting.IsChecked=state["remote"].B("enabled");LanSetting.IsChecked=state.B("lan");RemoteSettingStatus.Text=RemoteSummary();TransportSettingStatus.Text="USB 自动检测 · 蓝牙 "+UiMessages.Server(state.S("bluetooth"));UpdateQuickConnect();
         var signature=page+devices.ToJsonString()+string.Join("|",sessions.Select(s=>s.S("id")+s.S("name")+s.S("status")+s?["devices"]?.ToJsonString()));
         if(signature==presentationSignature)return;presentationSignature=signature;
         RenderDeviceTiles();
@@ -100,9 +126,9 @@ public partial class MainWindow
         {
             DeviceCards.Children.Clear();foreach(var d in devices)
             {
-                var id=d.S("id");var panel=new StackPanel();var heading=new DockPanel();heading.Children.Add(new UiIcon{Kind="phone",Width=30,Height=30,Margin=new Thickness(0,0,13,0)});var names=new StackPanel();names.Children.Add(Label(d.S("name"),15));names.Children.Add(Label((d.B("online")?"● 已连接 · ":"○ 离线 · ")+UiMessages.Server(d.S("transport")),11,"#718162"));heading.Children.Add(names);panel.Children.Add(heading);
+                var id=d.S("id");var panel=new StackPanel();var heading=new DockPanel();heading.Children.Add(new UiIcon{Kind=DeviceIcon(d),Width=30,Height=30,Margin=new Thickness(0,0,13,0)});var names=new StackPanel();names.Children.Add(Label(d.S("name"),15));names.Children.Add(Label(d.B("online")?"● 已连接 · "+UiMessages.Server(d.S("transport")):"○ 已配对 · 未连接",11,"#718162"));heading.Children.Add(names);panel.Children.Add(heading);
                 var details=new System.Windows.Controls.Primitives.UniformGrid{Columns=3,Margin=new Thickness(0,18,0,18)};
-                foreach(var (value,label) in new[]{(d.B("online")?UiMessages.Server(d.S("transport")):"自动","连接方式"),(sessions.Count(s=>s?["devices"] is JsonArray ids&&ids.Any(v=>v?.ToString()==id))+" 个终端","终端访问"),(sessions.Any(s=>s.S("controller")==id)?"可控制":"只读","操作权限")})
+                foreach(var (value,label) in new[]{(DevicePolicy(d),"连接策略"),(sessions.Count(s=>s?["devices"] is JsonArray ids&&ids.Any(v=>v?.ToString()==id))+" 个终端","终端访问"),(sessions.Any(s=>s.S("controller")==id)?"可控制":"只读","操作权限")})
                 {var column=new StackPanel();column.Children.Add(Label(value,11,"#627451"));column.Children.Add(Label(label,10,"#7A846D"));details.Children.Add(column);}
                 panel.Children.Add(new Border{Child=details,BorderBrush=Paint("#E3E7DC"),BorderThickness=new Thickness(0,1,0,1)});
                 var row=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,15,0,0)};
@@ -170,10 +196,10 @@ public partial class MainWindow
         PairedDeviceTiles.Children.Clear();var devices=state?["devices"]?.AsArray();if(devices is null)return;
         foreach(var device in devices)
         {
-            var id=device.S("id");var row=new DockPanel();var icon=new UiIcon{Kind="phone",Width=22,Height=22,Margin=new Thickness(0,0,12,0)};row.Children.Add(icon);
-            var action=ActionButton(device.B("online")?"管理映射":"重连",()=>{DeviceList.SelectedItem=DeviceList.Items.Cast<Item>().FirstOrDefault(i=>i.Id==id);OpenMapping(this,new());});
+            var id=device.S("id");var row=new DockPanel();var icon=new UiIcon{Kind=DeviceIcon(device),Width=22,Height=22,Margin=new Thickness(0,0,12,0)};row.Children.Add(icon);
+            var action=ActionButton(device.B("online")?"管理映射":"重连",()=>{DeviceList.SelectedItem=DeviceList.Items.Cast<Item>().FirstOrDefault(i=>i.Id==id);RecentDevices.SelectedItem=RecentDevices.Items.Cast<Item>().FirstOrDefault(i=>i.Id==id);if(device.B("online"))OpenMapping(this,new());else QuickConnect(QuickConnectButton,new());});
             action.FontSize=10;action.MinHeight=28;action.Padding=new Thickness(9,5,9,5);DockPanel.SetDock(action,Dock.Right);row.Children.Add(action);
-            var words=new StackPanel();words.Children.Add(Label(device.S("name"),11));words.Children.Add(new TextBlock{Text=device.B("online")?"● 已连接":"○ 离线",FontSize=10,Foreground=Paint("#738461")});row.Children.Add(words);
+            var words=new StackPanel();words.Children.Add(Label(device.S("name"),11));words.Children.Add(new TextBlock{Text=device.B("online")?"● 已连接":"○ 已配对 · 未连接",FontSize=10,Foreground=Paint("#738461")});row.Children.Add(words);
             var card=Card(row,260);card.Padding=new Thickness(12,8,12,8);card.Margin=new Thickness(0,0,12,0);PairedDeviceTiles.Children.Add(card);
         }
         var add=ActionButton("＋  添加设备",()=>PairDevice(this,new()));add.Width=150;add.MinHeight=52;add.Background=Brushes.Transparent;PairedDeviceTiles.Children.Add(add);

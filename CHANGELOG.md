@@ -1,5 +1,13 @@
 # 版本记录
 
+## Unreleased — 2026-12-17
+
+- Add an Android connection policy separate from the attempted and active transport. Automatic defaults to Remote → USB → LAN → Bluetooth, with editable order and per-transport exclusions; fixed choices persist across retries and restarts.
+- Bound each connection attempt through the first authenticated state snapshot. Fall back on failure, skip missing prerequisites, wake retries on network/USB events and keep healthy connections stable. Certificate and authorization failures stop automatic attempts; explicit Disconnect remains paused across relaunches.
+- Prepare the Windows remote endpoint at startup, migrate the old default once, retain explicit disables and retry temporary native startup failures. Desktop reconnect respects the last reported mobile selection and repairs the workspace tile action.
+- Synchronize public remote addressing over authenticated existing pairings, preserve a separate LAN address, replace misleading offline labels with connection progress, and persist phone/tablet types for matching icons.
+- Add connection-policy JVM regression and a physical-phone acceptance runner. Document the source update in both READMEs; release downloads remain at 2.1.0. Physical validation details are recorded in [connection policy acceptance](research/connection-policy-acceptance.json) and [reconnection acceptance](research/reconnect-acceptance.json).
+
 ## 2.1.0 — 2026-12-13
 
 - Rebuild the Windows and Android home, workspace, device, message and settings screens around the reviewed HTML design while preserving terminal control, pairing, authorization and A/B reminders.

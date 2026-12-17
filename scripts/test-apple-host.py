@@ -16,6 +16,8 @@ import tempfile
 import time
 import uuid
 
+from apple_environment import select_simulator
+
 APP = Path(sys.argv[1]).resolve()
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'dist/apple'
@@ -157,13 +159,10 @@ with tempfile.TemporaryDirectory(prefix='cl-') as temporary:
             subprocess.run(['screencapture', '-x', str(OUT / 'macos-live.png')], check=True)
             simulators = json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','--json']))
             sdk = subprocess.check_output(['xcrun','--sdk','iphonesimulator','--show-sdk-version'], text=True).strip()
-            runtime_suffix = 'iOS-' + sdk.replace('.', '-')
-            runtimes = [r for r in simulators['devices'] if r.endswith(runtime_suffix)]
-            check(bool(runtimes), 'Simulator runtime matches the selected Xcode SDK ' + sdk)
-            runtime_devices = simulators['devices'][runtimes[0]]
-            (OUT / 'simulator-environment.json').write_text(json.dumps({'sdk':sdk,'runtime':runtimes[0],'devices':runtime_devices},indent=2))
-            candidates = [d for d in runtime_devices if 'iPhone' in d['name']]
-            check(bool(candidates), 'iOS simulator runtime is available')
+            runtime, phone_template, tablet_template = select_simulator(simulators['devices'], sdk)
+            check(True, 'Simulator runtime matches the selected Xcode SDK ' + sdk)
+            runtime_devices = simulators['devices'][runtime]
+            (OUT / 'simulator-environment.json').write_text(json.dumps({'sdk':sdk,'runtime':runtime,'devices':runtime_devices},indent=2))
             def boot_simulator(template):
                 global active_simulator
                 # CI images include restored device data. Use an isolated device and
@@ -171,7 +170,7 @@ with tempfile.TemporaryDirectory(prefix='cl-') as temporary:
                 for attempt in range(2):
                     identity = subprocess.check_output([
                         'xcrun','simctl','create','CodeLink-' + uuid.uuid4().hex[:8],
-                        template['deviceTypeIdentifier'],runtimes[0]], text=True, timeout=60).strip()
+                        template['deviceTypeIdentifier'],runtime], text=True, timeout=60).strip()
                     created_simulators.append(identity)
                     active_simulator = identity
                     print('Booting isolated simulator', identity, 'attempt', attempt + 1, flush=True)
@@ -210,7 +209,7 @@ with tempfile.TemporaryDirectory(prefix='cl-') as temporary:
                     time.sleep(0.5)
                 raise AssertionError(label + ' paired but did not render fresh terminal output')
 
-            device = boot_simulator(candidates[0])
+            device = boot_simulator(phone_template)
             simulator_app = ROOT / '.local/apple/ios/Build/Products/Release-iphonesimulator/CodeLink.app'
             subprocess.run(['xcrun','simctl','install',device,str(simulator_app)], check=True, timeout=180)
             invitation = invitation_text(invite)
@@ -227,9 +226,7 @@ with tempfile.TemporaryDirectory(prefix='cl-') as temporary:
             subprocess.run(['xcrun','simctl','io',device,'screenshot',str(OUT / 'ios-live.png')], check=True)
             subprocess.run(['xcrun','simctl','terminate',device,'com.codelink.ios'], check=True)
             subprocess.run(['xcrun','simctl','shutdown',device], check=True, timeout=60)
-            tablets = [d for d in runtime_devices if 'iPad' in d['name']]
-            check(bool(tablets), 'iPad simulator is available')
-            tablet = boot_simulator(tablets[0])
+            tablet = boot_simulator(tablet_template)
             subprocess.run(['xcrun','simctl','install',tablet,str(simulator_app)], check=True, timeout=180)
             print('Launching signed iPad application', flush=True)
             subprocess.run(['xcrun','simctl','launch','--terminate-running-process',

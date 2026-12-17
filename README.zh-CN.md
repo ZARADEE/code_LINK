@@ -170,6 +170,7 @@ iroh 直连指**跨互联网的点对点连接**，不要求蓝牙距离或同�
 | 版本 | 主要变化 | 记录 |
 | --- | --- | --- |
 | 连接策略 · 2026-12-17 · 未发布 | 自动按序回退、固定连接方式记忆、远程启动恢复、设备状态与手机／平板图标 | [更新记录](CHANGELOG.md) · [手机验收](research/connection-policy-acceptance.json) |
+| Apple 构建修复 · 2026-12-17 · 未发布 | 明确使用 Intel 运行器，保留双架构 Mac 包，提前检查 SDK／模拟器并保存诊断 | [构建与验证](docs/APPLE.md#build-and-verification) |
 | Kotlin 迁移 · 2026-12-16 · 未发布 | Android 全部 15 个业务类迁移到 Kotlin；Android 16 真机通过覆盖升级、JNI、Remote 输入、草稿与后台恢复验收；修复测试脚本的 ADB 服务争用 | [迁移与真机验收](docs/android-kotlin-migration-status.zh-CN.md) |
 | 2.1 展示更新 · 2026-12-13 | 沿用大图、动图与视频入口，更新桌面、手机和平板真实界面 | [展示素材](docs/UI-SHOWCASE.md) |
 | 2.1.0 · 2026-12-13 | 重构 Windows 与 Android 首页和工作台；完善设备连接、平板横屏、真实状态统计与启动窗口 | [更新记录](CHANGELOG.md#210--2026-12-13) · [真机验收](design/ui-review/README.md) |

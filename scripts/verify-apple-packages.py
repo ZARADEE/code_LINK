@@ -77,6 +77,7 @@ def verify(folder, app_version=None):
                 for required in ('apple/CodeLink.xcodeproj/project.pbxproj', 'docs/APPLE.md',
                                  'docs/assets/apple-overview.png', 'scripts/build-apple.sh',
                                  'scripts/apple_packages.py', 'desktop/CodeLink.Host/CodeLink.Host.csproj',
+                                 'scripts/apple_environment.py', '.github/workflows/apple.yml',
                                  'localization/en.json', 'android/app/src/main/AndroidManifest.xml',
                                  'SOURCE-FILES.txt'):
                     require('CodeLink-Apple/' + required in names, 'Incomplete source archive: ' + required)

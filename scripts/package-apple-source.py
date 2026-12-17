@@ -12,6 +12,7 @@ def source_files(root=ROOT):
         'git', 'ls-files', '-z', '--', 'apple', 'desktop', 'android/app/src/main',
         'assets', 'licenses', 'localization', 'scripts', 'LICENSE',
         'THIRD_PARTY_NOTICES.md', 'docs/APPLE.md', 'docs/APPLE-RELEASE.md', 'docs/assets/apple-overview.png',
+        '.github/workflows/apple.yml',
     ], cwd=root).decode('utf-8').split('\0') if (root / '.git').exists() else (root / 'SOURCE-FILES.txt').read_text(encoding='utf-8').splitlines()
     for name in tracked:
         if name and not (root / name).resolve().is_relative_to(root.resolve()):

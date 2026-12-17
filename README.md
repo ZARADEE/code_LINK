@@ -165,6 +165,7 @@ Device reports are welcome: include your model, transport and reproducible steps
 | Version | Main changes | Record |
 | --- | --- | --- |
 | Connection policy · 2026-12-17 · unreleased | Ordered automatic fallback, persistent fixed transports, remote startup recovery, connection state and phone/tablet icons | [Changelog](CHANGELOG.md) · [Phone acceptance](research/connection-policy-acceptance.json) |
+| Apple CI repair · 2026-12-17 · unreleased | Explicit Intel runner, both Mac package architectures, early SDK/simulator checks and retained diagnostics | [Build and verification](docs/APPLE.md#build-and-verification) |
 | Kotlin migration · 2026-12-16 · unreleased | Migrate all 15 Android application classes to Kotlin; verify in-place upgrade, JNI, Remote input, drafts and background recovery on Android 16; fix competing ADB test servers | [Migration and device checks](docs/android-kotlin-migration-status.zh-CN.md) |
 | 2.1 showcase · 2026-12-13 | Refresh desktop, phone and tablet captures; retain the overview, GIF and video presentation | [Showcase](docs/UI-SHOWCASE.md) |
 | 2.1.0 · 2026-12-13 | Windows and Android home/workspace redesign; device connection flows, tablet landscape, live status counts and stable startup sizing | [Changelog](CHANGELOG.md#210--2026-12-13) · [Physical-device checks](design/ui-review/README.md) |

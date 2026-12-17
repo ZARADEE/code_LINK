@@ -6,6 +6,7 @@ VERSION="$(python3 scripts/apple_packages.py version)"
 OUT="$ROOT/dist/apple"
 mkdir -p "$OUT" "$ROOT/.local/apple"
 python3 scripts/apple_packages.py check-version
+python3 scripts/apple_environment.py
 {
   xcodebuild -version
   xcrun --sdk iphonesimulator --show-sdk-version

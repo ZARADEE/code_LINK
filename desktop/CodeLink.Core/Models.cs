@@ -18,6 +18,8 @@ public sealed class DeviceRecord
 {
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
+    public string DeviceType { get; set; } = "unknown";
+    public string ConnectionSelection { get; set; } = "Auto";
     public string Key { get; set; } = "";
     public bool Revoked { get; set; }
 }
@@ -29,6 +31,7 @@ public sealed class HostConfig
     public string CodexPath { get; set; } = "";
     public bool LanEnabled { get; set; }
     public bool RemoteEnabled { get; set; }
+    public int RemotePreferenceVersion { get; set; }
     public string RemoteIdentity { get; set; } = "";
     public bool BluetoothEnabled { get; set; } = true;
 }
@@ -45,6 +48,12 @@ public sealed class HostStorage
         if(!OperatingSystem.IsWindows())File.SetUnixFileMode(DirectoryPath,UnixFileMode.UserRead|UnixFileMode.UserWrite|UnixFileMode.UserExecute);
         var file = Path.Combine(DirectoryPath, "host.json");
         Config = File.Exists(file) ? JsonSerializer.Deserialize<HostConfig>(File.ReadAllText(file))! : new();
+        // Upgrade the old opt-in default once. Subsequent explicit disables survive restarts.
+        if (Config.RemotePreferenceVersion == 0 && OperatingSystem.IsWindows())
+        {
+            Config.RemoteEnabled = true;
+            Config.RemotePreferenceVersion = 1;
+        }
         Config.CertificatePassword=WindowsSecret.Unprotect(Config.CertificatePassword);
         if(Config.RemoteIdentity.Length>0)Config.RemoteIdentity=WindowsSecret.Unprotect(Config.RemoteIdentity);
         foreach(var device in Config.Devices)device.Key=WindowsSecret.Unprotect(device.Key);

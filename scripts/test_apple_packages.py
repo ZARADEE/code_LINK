@@ -73,6 +73,7 @@ def fixture(folder, *, wrong_cpu=False, extra_path=None):
         else:
             for path in ('apple/CodeLink.xcodeproj/project.pbxproj', 'docs/APPLE.md',
                          'docs/assets/apple-overview.png', 'scripts/build-apple.sh', 'scripts/apple_packages.py',
+                         'scripts/apple_environment.py', 'scripts/apple_simulator.py', '.github/workflows/apple.yml',
                          'desktop/CodeLink.Host/CodeLink.Host.csproj', 'localization/en.json',
                          'android/app/src/main/AndroidManifest.xml', 'SOURCE-FILES.txt'):
                 files['CodeLink-Apple/' + path] = b'source'

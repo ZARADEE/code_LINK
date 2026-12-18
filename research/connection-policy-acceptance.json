@@ -1,0 +1,30 @@
+{
+  "defaultRemoteFirst": true,
+  "remoteFailureFallsBackToUsb": true,
+  "fallbackAttempts": [
+    "远程 · 连接超时，请检查电脑和网络",
+    "USB · 已连接"
+  ],
+  "healthyFallbackConnectionRemainsStable": true,
+  "automaticColdStartRestoresPriority": true,
+  "fixedUsbSurvivesRelaunch": true,
+  "fixedRemoteFailureNeverFallsBackToUsb": true,
+  "customOrderAndDisabledTransportPersist": true,
+  "finalPolicy": {
+    "selection": "Auto",
+    "order": [
+      "Remote",
+      "USB",
+      "Wi-Fi",
+      "Bluetooth"
+    ],
+    "disabled": []
+  },
+  "remotePath": "relay",
+  "passed": true,
+  "date": "2026-12-17",
+  "model": "PGFM10",
+  "limits": [
+    "Physical Bluetooth, LAN, tablet and cellular-network switching were not exercised in this run."
+  ]
+}

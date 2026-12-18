@@ -28,7 +28,17 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Install project generator
-        run: command -v xcodegen >/dev/null || brew install xcodegen
+        run: |
+          # Intel Homebrew now builds from source. Use a verified upstream binary.
+          mkdir -p .local/apple-tools
+          curl --fail --location --retry 3 --connect-timeout 15 --max-time 120 \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip \
+            -o .local/apple-tools/xcodegen.zip
+          echo '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  .local/apple-tools/xcodegen.zip' | shasum -a 256 -c -
+          ditto -x -k .local/apple-tools/xcodegen.zip .local/apple-tools
+          chmod +x .local/apple-tools/xcodegen/bin/xcodegen
+          .local/apple-tools/xcodegen/bin/xcodegen --version
+          echo "$PWD/.local/apple-tools/xcodegen/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

@@ -17,7 +17,7 @@ import time
 import uuid
 
 from apple_environment import select_simulator
-from apple_simulator import app_container
+from apple_simulator import app_container, fresh_invitation
 
 APP = Path(sys.argv[1]).resolve()
 ROOT = Path(__file__).resolve().parent.parent
@@ -211,7 +211,7 @@ with tempfile.TemporaryDirectory(prefix='cl-') as temporary:
             simulator_app = ROOT / '.local/apple/ios/Build/Products/Release-iphonesimulator/CodeLink.app'
             subprocess.run(['xcrun','simctl','install',device,str(simulator_app)], check=True, timeout=180)
             phone_container = app_container(device)
-            invitation = invitation_text(invite)
+            invitation = invitation_text(fresh_invitation(admin, '127.0.0.1', port, pairing['fingerprint']))
             print('Launching signed iPhone application', flush=True)
             subprocess.run(['xcrun','simctl','launch','--terminate-running-process',
                             '--stdout=' + str(OUT / 'iphone-stdout.log'),
@@ -228,6 +228,7 @@ with tempfile.TemporaryDirectory(prefix='cl-') as temporary:
             tablet = boot_simulator(tablet_template)
             subprocess.run(['xcrun','simctl','install',tablet,str(simulator_app)], check=True, timeout=180)
             tablet_container = app_container(tablet)
+            invitation = invitation_text(fresh_invitation(admin, '127.0.0.1', port, pairing['fingerprint']))
             print('Launching signed iPad application', flush=True)
             subprocess.run(['xcrun','simctl','launch','--terminate-running-process',
                             '--stdout=' + str(OUT / 'ipad-stdout.log'),

@@ -3,6 +3,19 @@ from pathlib import Path
 import subprocess
 
 
+def fresh_invitation(admin, host, port, fingerprint):
+    """Issue an invitation after cold boot, immediately before each new device."""
+    result = admin.action('rotatePairing')
+    if not result.get('ok'):
+        raise RuntimeError('Cannot refresh simulator pairing invitation')
+    state = admin.until(lambda message: message.get('type') == 'state' and
+                        bool(message.get('pairing', {}).get('code')))
+    pairing = state['pairing']
+    if pairing.get('fingerprint') != fingerprint:
+        raise ValueError('Host certificate changed during simulator validation')
+    return dict(host=host, port=port, pin=fingerprint, code=pairing['code'])
+
+
 def app_container(identity, bundle='com.codelink.ios'):
     command = ['xcrun', 'simctl', 'get_app_container', identity, bundle, 'data']
     # Fresh Intel simulator services can be busy after installation. Query once
